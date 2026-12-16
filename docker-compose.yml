@@ -20,15 +20,14 @@ services:
       mongo:
         condition: service_healthy
 
-  # Uncomment in Phase 4 after the client is added.
-  # client:
-  #   build: ./client
-  #   ports:
-  #     - "5173:5173"
-  #   environment:
-  #     VITE_API_PROXY: http://server:3000
-  #   depends_on:
-  #     - server
+  client:
+    build: ./client
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_PROXY: http://server:3000
+    depends_on:
+      - server
 
 volumes:
   mongo-data:

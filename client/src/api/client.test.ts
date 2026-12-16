@@ -1,0 +1,65 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { request, setAccessToken, setUnauthorizedHandler } from './client.ts';
+
+const success = <T>(data: T, status = 200) =>
+  new Response(JSON.stringify({ success: true, message: 'ok', data }), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+const failure = (status: number) =>
+  new Response(JSON.stringify({ success: false, message: 'Unauthorized', errors: [] }), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+describe('API client refresh handling', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    setAccessToken(null);
+    setUnauthorizedHandler(() => undefined);
+  });
+
+  it('refreshes and retries after a 401', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(failure(401))
+      .mockResolvedValueOnce(success({ accessToken: 'fresh' }))
+      .mockResolvedValueOnce(success({ chats: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(request<{ chats: unknown[] }>('/chats')).resolves.toEqual({ chats: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const retryHeaders = fetchMock.mock.calls[2]?.[1]?.headers as Headers;
+    expect(retryHeaders.get('Authorization')).toBe('Bearer fresh');
+  });
+
+  it('shares one refresh request between parallel 401 responses', async () => {
+    let resolveRefresh!: (response: Response) => void;
+    let chatCalls = 0;
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === '/api/v1/auth/refresh') {
+        return new Promise<Response>((resolve) => { resolveRefresh = resolve; });
+      }
+      if (String(input) === '/api/v1/chats' && chatCalls++ < 2) return Promise.resolve(failure(401));
+      return Promise.resolve(success({ chats: [] }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const first = request('/chats');
+    const second = request('/chats');
+    await vi.waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/auth/refresh'))).toHaveLength(1));
+    resolveRefresh(success({ accessToken: 'shared' }));
+    await expect(Promise.all([first, second])).resolves.toEqual([{ chats: [] }, { chats: [] }]);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/auth/refresh'))).toHaveLength(1);
+  });
+
+  it('clears auth and reports failure when refresh is rejected', async () => {
+    const signedOut = vi.fn();
+    setUnauthorizedHandler(signedOut);
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(failure(401))
+      .mockResolvedValueOnce(failure(401)));
+
+    await expect(request('/chats')).rejects.toMatchObject({ status: 401 });
+    expect(signedOut).toHaveBeenCalledOnce();
+  });
+});
