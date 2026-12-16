@@ -1,0 +1,36 @@
+name: Tool proposal
+description: Propose a new assistant tool.
+title: "[Tool]: "
+labels: ["proposal", "area: tools"]
+body:
+  - type: input
+    id: tool-name
+    attributes:
+      label: Tool name
+      description: Use a short snake_case name.
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What it does and when the assistant should use it
+      description: Explain the user need and intended trigger.
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: API and key requirements
+      description: Name the API and say whether it needs a key.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example input and output
+      description: Show a small example of the tool's input and returned text.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: An approved proposer gets first chance to claim the implementation issue.

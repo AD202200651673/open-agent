@@ -1,0 +1,36 @@
+name: Feature request
+description: Propose a small product or platform improvement.
+title: "[Feature]: "
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user problem should this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: build
+    attributes:
+      label: What to build
+      description: Describe the smallest useful change.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable outcomes that show this is complete.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files likely to change
+      description: Which areas of the repository may be involved?
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What should this issue not include?
