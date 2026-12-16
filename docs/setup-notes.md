@@ -14,6 +14,13 @@
 - Skipped: none. Docker smoke test used the non-secret placeholder Cohere key from a temporary ignored `server/.env`; no real key was used.
 - Deviations: `jsonwebtoken` error constructors use its default ESM import because Node 24 does not expose them as named exports.
 
+## Phase 2: Authentication
+
+- Built the user model/DAO, registration and login validation, bcrypt password hashing, access JWT middleware, hashed rotating refresh tokens, refresh-cookie lifecycle, auth rate limit, and auth routes.
+- Checks: `npm run typecheck`, `npm run lint`, `npm test` (8 tests passed, including MongoDB-memory-server auth flows), and `npm run build` all pass in `server/`.
+- Skipped: none.
+- Deviations: none.
+
 ## What Ankur needs to do
 
 - [ ] Complete the live Cohere API check if a real `COHERE_API_KEY` is configured.
