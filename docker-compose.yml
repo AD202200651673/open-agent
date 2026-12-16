@@ -1,0 +1,34 @@
+services:
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build: ./server
+    env_file: ./server/.env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/open-agent
+    ports:
+      - "3000:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  # Uncomment in Phase 4 after the client is added.
+  # client:
+  #   build: ./client
+  #   ports:
+  #     - "5173:5173"
+  #   environment:
+  #     VITE_API_PROXY: http://server:3000
+  #   depends_on:
+  #     - server
+
+volumes:
+  mongo-data:

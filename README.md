@@ -4,4 +4,7 @@ An open-source AI chat assistant whose abilities come from tools (plugins), star
 
 ## Run locally
 
-Setup instructions will be completed as the server, client, and Docker Compose configuration are built.
+1. Install Node.js 24 and Docker Compose.
+2. Copy `server/.env.example` to `server/.env`; set two distinct random JWT secrets of at least 32 characters and a Cohere API key.
+3. Run `docker compose up --build`.
+4. Check `http://localhost:3000/api/health`.
