@@ -1,0 +1,32 @@
+name: claim-bot-pull-request
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, closed]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: claim-pull-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  pull-request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out trusted base scripts only
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Check issue claim
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const run = require('./.github/scripts/claim-bot/pull-request.cjs');
+            await run({ github, context, core });

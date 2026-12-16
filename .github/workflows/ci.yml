@@ -30,6 +30,9 @@ jobs:
             server/package-lock.json
             client/package-lock.json
 
+      - name: Claim bot tests
+        run: node --test .github/scripts/claim-bot/
+
       - name: Reject generated files and environment secrets
         run: |
           forbidden="$(git ls-files | grep -E '(^|/)(dist|build|node_modules)/|(^|/)\.env$' || true)"
