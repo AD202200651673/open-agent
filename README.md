@@ -7,9 +7,25 @@ An open-source AI chat assistant whose abilities come from tools (plugins), star
 1. Install Node.js 24 and Docker Compose.
 2. Copy `server/.env.example` to `server/.env`; set two distinct random JWT secrets of at least 32 characters and a Cohere API key. To enable Google sign-in, set `GOOGLE_CLIENT_ID` to your Google OAuth 2.0 Web client ID.
 3. Run `docker compose up --build`.
-4. Open `http://localhost:5173`; the API is available at `http://localhost:3000`.
+4. Open `http://localhost:5173`. Edits to `server/` and `client/` reload automatically.
 
-For client-only development, run `docker compose up mongo server`, then run `cd client && npm ci && npm run dev`. Vite proxies `/api` to `http://localhost:3000`; set `VITE_API_PROXY` to override the target. The Compose client service runs the Vite development server.
+### Compose files
+
+- `compose.yaml` contains shared services and settings only.
+- `compose.override.yaml` is loaded automatically for development and contains dev commands, published ports, and bind mounts.
+- `compose.prod.yaml` will hold production-only settings; it is being added by the Production Docker setup issue.
+
+Compose merges lists such as `ports` and `volumes`, so keep environment-specific settings out of the shared base.
+
+Inspect the merged development config with `docker compose config`, or inspect only the base with `docker compose -f compose.yaml config`.
+
+**Windows:** keep the repository inside WSL. File changes made on the Windows file system often do not reach bind-mounted containers, which stops hot reload.
+
+If port `27017` is already in use on your machine, use another localhost port, for example `MONGO_PORT=27018 docker compose up --build`.
+
+**Reset:** `docker compose down` stops the services but preserves the database volume. `docker compose down -v` also **deletes the database volume and its data**.
+
+After changing dependencies, run `docker compose up --build` again. Each container keeps its own `node_modules` volume; if a new package still is not found, recreate it with `docker compose up --build --renew-anon-volumes`.
 
 ## Google sign-in setup
 

@@ -1,3 +1,4 @@
+# Three-file layout: shared services only; keep environment-specific settings in compose.override.yaml or compose.prod.yaml.
 services:
   mongo:
     image: mongo:8
@@ -8,25 +9,17 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
   server:
     build: ./server
     env_file: ./server/.env
     environment:
-      MONGO_URI: mongodb://mongo:27017/open-agent
-    ports:
-      - "3000:3000"
+      MONGO_URI: mongodb://mongo:27017/chat
     depends_on:
       mongo:
         condition: service_healthy
 
   client:
     build: ./client
-    ports:
-      - "5173:5173"
-    environment:
-      VITE_API_PROXY: http://server:3000
-      VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     depends_on:
       - server
 

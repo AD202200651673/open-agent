@@ -85,8 +85,8 @@
 
 ## Phase 9: First-wave issue drafts
 
-- Added 30 Markdown issue drafts in `issues/wave-1/` and `scripts/create-issues.sh`. Draft structure checks pass and both repository scripts pass `bash -n`.
-- Shared-file collisions are called out in the relevant drafts. All 15 tool issues edit `server/src/tools/index.tools.ts`; feature overlaps include chat routes/controllers/DAOs/tests, `ChatPage.tsx`, `MessageList.tsx`, `server/src/app.ts`, `.env.example`, and `docker-compose.yml`.
+- Added 29 Markdown issue drafts in `issues/wave-1/` after merging the overlapping Docker drafts, plus `scripts/create-issues.sh`. Draft structure checks pass and both repository scripts pass `bash -n`.
+- Shared-file collisions are called out in the relevant drafts. All 15 tool issues edit `server/src/tools/index.tools.ts`; feature overlaps include chat routes/controllers/DAOs/tests, `ChatPage.tsx`, `MessageList.tsx`, `server/src/app.ts`, and `.env.example`.
 - Skipped: the issue-creation script was not run and no GitHub issues were created.
 
 ## Premium Stitch refresh
@@ -125,3 +125,11 @@
 - [ ] Run the claim-bot test plan with a second GitHub account.
 - [ ] Edit and create the drafted issues.
 - [ ] Push the repository when ready.
+- [ ] Production Docker images, nginx, and production Compose configuration are intentionally left for the drafted student issue.
+
+## Docker: dev/prod split
+
+- Moved the shared Compose configuration to `compose.yaml` and added `compose.override.yaml` for development. The shared base contains only common services; the override adds dev targets, bind mounts with anonymous Node dependency volumes, commands, ports, and the localhost-only MongoDB port.
+- Converted both Dockerfiles to cached `deps` and `dev` stages and expanded both `.dockerignore` files. Production image stages and `compose.prod.yaml` remain for the new student issue `issues/wave-1/31-production-docker-setup.md`; deleted the two overlapping Docker issue drafts and merged their work into that issue.
+- Checks: merged development/base Compose config assertions pass; development services start using `MONGO_PORT=27018` because a host MongoDB already owns `127.0.0.1:27017`; `/api/health` responds; source edits trigger server restart and Vite update; the server's `/app/node_modules` is populated from its container volume. Server and client typecheck, lint, tests, and builds pass. Tracked-file scan confirms no `.env`, `dist/`, `build/`, or `node_modules/`.
+- Stopped services with `docker compose down` without `-v`, preserving the MongoDB data volume. No live production configuration was built.

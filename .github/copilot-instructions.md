@@ -17,6 +17,13 @@ QuietChat is a TypeScript/Express 5 and MongoDB chat app. React 19/Vite is the c
 - Follow UI tokens in `client/src/styles/theme.css`: solid colors, generous spacing, accessible controls, and light/dark themes. Do not add raw palette classes or hex values to components.
 - Run typecheck, lint, tests, and build for every changed package.
 
+## Docker
+
+- `compose.yaml` is shared; `compose.override.yaml` is development-only and auto-loaded by plain `docker compose up`; `compose.prod.yaml` is production-only and is selected explicitly with `-f`.
+- Keep ports, bind mounts, commands, build targets, and restart policies out of `compose.yaml`; Compose merges lists across files.
+- Every bind-mounted Node service must also mount an anonymous `/app/node_modules` volume.
+- Dockerfiles use a `deps` stage and copy package manifests and lockfiles before application source.
+
 ## Reviewing pull requests
 
 Check these items in order:

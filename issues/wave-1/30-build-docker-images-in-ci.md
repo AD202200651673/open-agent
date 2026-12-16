@@ -34,4 +34,4 @@ Add a CI step that builds the server and client Docker images for pull requests 
 ## Hints
 
 - The workflow already has read-only `contents` permissions and runs on pull requests and `main`. Plain `docker build` commands are sufficient; no registry credentials are needed.
-- The production-client issue may update Dockerfiles, but it does not need to edit this workflow. Build whatever Dockerfile is present at the checked-out commit.
+- The [Production Docker setup issue](31-production-docker-setup.md) updates the Dockerfiles; this issue does not need to edit them. Build whatever Dockerfile is present at the checked-out commit.

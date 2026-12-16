@@ -31,7 +31,8 @@ Add a Redis-backed rate limiter for API requests with a clear 429 error envelope
 - `server/.env.example`
 - `server/package.json`
 - `server/package-lock.json`
-- `docker-compose.yml`
+- `compose.yaml`
+- `compose.override.yaml`
 
 ## Out of scope
 
@@ -42,5 +43,5 @@ Add a Redis-backed rate limiter for API requests with a clear 429 error envelope
 
 - Prefer a small store interface so tests can inject a deterministic fake and never connect to Redis.
 - Add `REDIS_URL` to validated configuration and `.env.example`; do not commit real credentials. Make Compose provide the service URL to the server.
-- **Shared-file collision:** the production nginx/Compose issue also edits `docker-compose.yml`; other platform issues touch `server/src/app.ts` and app tests. Preserve both service definitions and middleware ordering.
+- **Shared-file collision:** the Production Docker setup issue edits `compose.yaml` and `compose.prod.yaml`; preserve the shared MongoDB, server, and client configuration and put Redis-specific settings in the appropriate Compose files.
 - **Shared-file collision:** the holiday and YouTube tool issues also add optional-key placeholders to `server/.env.example`; preserve those lines when adding `REDIS_URL`.

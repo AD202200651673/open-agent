@@ -198,7 +198,7 @@ Create `server/` following Part B:
 - `config/env.ts`, `utils/AppError.ts`, `utils/apiResponse.ts`, `types/api.ts`, the error, not-found and validate middleware, `app.ts` (`createApp(deps = {})`: helmet, JSON limit, cookie-parser, morgan, routes, not-found, error handler), `index.ts`.
 - `GET /api/health` → success envelope with `{ status: "ok" }`.
 - Install now everything later phases need: `langchain@1`, `@langchain/core@1`, `@langchain/openai@1`, `zod@4`, `mathjs`.
-- **Docker:** `server/Dockerfile` (`node:24-alpine`, `npm ci`, build, `npm prune --omit=dev`, expose 3000, run the built server; single-stage on purpose, since a slim multi-stage image will be a student issue), `server/.dockerignore`, and `docker-compose.yml` at the root with `mongo` (`mongo:8`, named volume, healthcheck using `mongosh` to ping), `server` (build `./server`, `env_file: ./server/.env`, `MONGO_URI` pointing at the `mongo` service, port 3000, depends on healthy `mongo`), and a commented-out `client` service for Phase 4.
+- **Docker:** `server/Dockerfile` with Node 24 dependency and development stages, `server/.dockerignore`, and root `compose.yaml` plus the development `compose.override.yaml`; keep environment-specific settings out of the shared base.
 - `server/.env.example`.
 - Tests: health returns 200 with the envelope; an unknown route returns 404 `NOT_FOUND` in the envelope; malformed JSON returns 400 `VALIDATION_ERROR`.
 
@@ -353,7 +353,7 @@ Build the screens in React to match the Stitch designs closely (layout, spacing,
 - **Pages:** Login and Register with client-side validation matching the server (password 8–72 chars) and the server's field errors shown under each field. The Chat page as designed, URL `/chats/:chatId` so a refresh keeps the open chat. Messages render as plain text with line breaks (markdown rendering will be a student issue).
 - **Theme:** as in B12, with the toggle in the header.
 - **Tests:** the SSE parser (whole events, an event split across chunks, a line split mid-way, pings ignored, two events in one chunk); the API client (a 401 triggers one refresh and a retry, parallel 401s share one refresh, a failed refresh signs out); the theme (defaults to the system setting, the toggle switches and saves, a saved choice wins).
-- **Docker:** a development `client/Dockerfile` (`node:24-alpine`, `npm ci`, run the dev server with `--host`), `client/.dockerignore`, and the `client` service in `docker-compose.yml` (port 5173, `VITE_API_PROXY=http://server:3000`, depends on `server`).
+- **Docker:** a multi-stage development `client/Dockerfile`, `client/.dockerignore`, and the `client` development service in `compose.override.yaml` (port 5173, `VITE_API_PROXY=http://server:3000`, depends on `server`).
 
 **Checks:** typecheck, lint, tests and build pass in `client/`; a search of `client/src` finds no hex colors or raw Tailwind palette classes outside `theme.css`; `docs/design/` has every screen in both themes. Add to my list: open `http://localhost:5173` with `docker compose up --build`, register, chat, see the calculator badge, switch themes, refresh (still signed in, same chat, same theme), and compare each screen with its Stitch design. Commit.
 

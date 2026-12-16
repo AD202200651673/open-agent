@@ -1,0 +1,29 @@
+# Loaded automatically by `docker compose up`. Development only.
+services:
+  mongo:
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+
+  server:
+    build:
+      target: dev
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    command: ["npm", "run", "dev"]
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+
+  client:
+    build:
+      target: dev
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_PROXY: http://server:3000
