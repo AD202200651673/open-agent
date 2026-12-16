@@ -14,6 +14,10 @@ export interface LoginInput {
   password: string;
 }
 
+export interface GoogleLoginInput {
+  credential: string;
+}
+
 export interface PublicUser {
   id: string;
   name: string;

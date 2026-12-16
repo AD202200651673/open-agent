@@ -12,3 +12,8 @@ export const loginValidators = [
   body('email').trim().isEmail().withMessage('Enter a valid email').normalizeEmail(),
   body('password').isString().notEmpty().withMessage('Password is required'),
 ];
+
+/** Validates the Google Identity Services ID token sent for authentication. */
+export const googleLoginValidators = [
+  body('credential').isString().isLength({ min: 1, max: 8192 }).withMessage('Google credential is invalid'),
+];

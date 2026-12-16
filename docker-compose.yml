@@ -26,6 +26,7 @@ services:
       - "5173:5173"
     environment:
       VITE_API_PROXY: http://server:3000
+      VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     depends_on:
       - server
 

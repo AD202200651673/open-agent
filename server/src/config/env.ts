@@ -10,6 +10,7 @@ function readConfig() {
   const accessSecret = process.env.JWT_ACCESS_SECRET;
   const refreshSecret = process.env.JWT_REFRESH_SECRET;
   const cohereApiKey = process.env.COHERE_API_KEY;
+  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || undefined;
 
   if (!['development', 'test', 'production'].includes(nodeEnv)) {
     missing.push('NODE_ENV must be development, test, or production');
@@ -40,6 +41,7 @@ function readConfig() {
     jwtAccessSecret: accessSecret!,
     jwtRefreshSecret: refreshSecret!,
     cohereApiKey,
+    googleClientId,
   });
 }
 

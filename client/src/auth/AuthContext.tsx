@@ -7,6 +7,7 @@ type AuthValue = {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  googleLogin: (credential: string) => Promise<void>;
   logout: () => Promise<void>;
 };
 type AuthResult = { user: User; accessToken: string };
@@ -35,11 +36,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(result.user);
   }
 
+  async function authenticateWithGoogle(credential: string): Promise<void> {
+    const result = await request<AuthResult>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
+    });
+    setAccessToken(result.accessToken);
+    setUser(result.user);
+  }
+
   const value = useMemo<AuthValue>(() => ({
     user,
     loading,
     login: (email, password) => authenticate('/auth/login', { email, password }),
     register: (name, email, password) => authenticate('/auth/register', { name, email, password }),
+    googleLogin: authenticateWithGoogle,
     logout: async () => {
       try {
         await request('/auth/logout', { method: 'POST' });

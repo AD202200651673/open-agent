@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>QuietChat — Workspace</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-background": "#1b1c1a",
+            "secondary-fixed": "#e2e3db",
+            "on-error-container": "#93000a",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-surface-variant": "#404945",
+            "surface-variant": "#e3e2df",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed-variant": "#683a33",
+            "primary-container": "#2f5d50",
+            "on-secondary-fixed": "#1a1c17",
+            "surface-dim": "#dbdad6",
+            "on-secondary-container": "#61635d",
+            "surface-container-low": "#f5f4f0",
+            "secondary-fixed-dim": "#c6c7bf",
+            "on-primary-fixed-variant": "#204f42",
+            "error": "#ba1a1a",
+            "on-secondary": "#ffffff",
+            "surface-tint": "#396759",
+            "secondary-container": "#dfe0d8",
+            "surface-container-high": "#e9e8e4",
+            "primary": "#154539",
+            "tertiary-fixed-dim": "#f7b7ac",
+            "surface": "#faf9f5",
+            "surface-container-highest": "#e3e2df",
+            "tertiary-fixed": "#ffdad4",
+            "on-tertiary": "#ffffff",
+            "inverse-on-surface": "#f2f1ed",
+            "inverse-primary": "#a0d1c0",
+            "primary-fixed-dim": "#a0d1c0",
+            "on-primary-fixed": "#002019",
+            "on-tertiary-container": "#fbbaaf",
+            "primary-fixed": "#bceddc",
+            "surface-bright": "#faf9f5",
+            "on-secondary-fixed-variant": "#454841",
+            "outline": "#717975",
+            "on-primary-container": "#a3d4c3",
+            "on-tertiary-fixed": "#33110b",
+            "inverse-surface": "#30312e",
+            "secondary": "#5d5f59",
+            "background": "#faf9f5",
+            "on-error": "#ffffff",
+            "outline-variant": "#c0c8c4",
+            "on-surface": "#1b1c1a",
+            "tertiary": "#5d322a",
+            "tertiary-container": "#784840",
+            "surface-container": "#efeeea"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "label-sm": [
+              "Inter"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "headline-lg-mobile": [
+              "Inter"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "title-lg": [
+              "Inter"
+            ],
+            "display-lg-mobile": [
+              "Inter"
+            ],
+            "label-lg": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Inter"
+            ],
+            "title-md": [
+              "Inter"
+            ],
+            "display-lg": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "label-md": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg-mobile": [
+              "26px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "26px",
+                "fontWeight": "400"
+              }
+            ],
+            "title-lg": [
+              "18px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "500"
+              }
+            ],
+            "display-lg-mobile": [
+              "30px",
+              {
+                "lineHeight": "38px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "label-lg": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-md": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "500"
+              }
+            ],
+            "title-md": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.005em",
+                "fontWeight": "500"
+              }
+            ],
+            "display-lg": [
+              "40px",
+              {
+                "lineHeight": "48px",
+                "letterSpacing": "-0.025em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg": [
+              "32px",
+              {
+                "lineHeight": "40px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      line-height: 1;
+    }
+    /* Custom subtle scrollbar for editorial calm */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(113, 121, 117, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(113, 121, 117, 0.4);
+    }
+  </style>
+</head>
+<body class="bg-surface dark:bg-inverse-surface text-on-surface dark:text-inverse-on-surface font-body-md text-body-md antialiased h-screen flex flex-col overflow-hidden transition-colors duration-200">
+<!-- TopNavBar (Shared Component) -->
+<header class="w-full bg-surface dark:bg-inverse-surface shrink-0 z-20 transition-colors duration-200">
+<div class="flex justify-between items-center w-full px-8 py-4 max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<button aria-label="Toggle sidebar" class="p-2 -ml-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-200 flex items-center justify-center" id="sidebar-toggle" type="button">
+<span class="material-symbols-outlined">dock_to_right</span>
+</button>
+<a class="text-title-lg font-title-lg text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">QuietChat</a>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Toggle theme" class="p-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-200 flex items-center justify-center" id="theme-toggle" type="button">
+<span class="material-symbols-outlined">contrast</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Workspace Shell -->
+<div class="flex-1 flex w-full max-w-7xl mx-auto overflow-hidden px-4 md:px-8 pb-6 gap-6">
+<!-- Left Sidebar (Collapsible) -->
+<aside class="w-64 shrink-0 flex flex-col bg-surface-container-low dark:bg-on-background/40 rounded-full p-4 transition-all duration-200 overflow-hidden" id="workspace-sidebar">
+<button class="w-full flex items-center justify-center gap-2 bg-primary-container text-on-primary hover:bg-primary transition-colors duration-200 rounded-xl py-2.5 px-4 text-label-lg font-label-lg mb-6" id="new-thread-btn" type="button">
+<span class="material-symbols-outlined">add</span>
+<span>New Thread</span>
+</button>
+<div class="flex-1 overflow-y-auto space-y-6 pr-1">
+<div>
+<p class="text-label-sm font-label-sm text-outline dark:text-secondary-fixed-dim px-3 mb-2">Recent</p>
+<nav class="space-y-1" id="thread-list">
+<button class="thread-item w-full text-left px-3 py-2.5 rounded-xl bg-surface-container-lowest dark:bg-inverse-surface text-on-surface dark:text-inverse-on-surface text-body-md font-body-md font-medium transition-colors duration-200 truncate" data-thread="Product Strategy Memo" type="button">
+              Product Strategy Memo
+            </button>
+<button class="thread-item w-full text-left px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high/20 text-body-md font-body-md transition-colors duration-200 truncate" data-thread="Q3 Architecture Notes" type="button">
+              Q3 Architecture Notes
+            </button>
+<button class="thread-item w-full text-left px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high/20 text-body-md font-body-md transition-colors duration-200 truncate" data-thread="Morning Reflection" type="button">
+              Morning Reflection
+            </button>
+</nav>
+</div>
+<div>
+<p class="text-label-sm font-label-sm text-outline dark:text-secondary-fixed-dim px-3 mb-2">Earlier this week</p>
+<nav class="space-y-1">
+<button class="thread-item w-full text-left px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high/20 text-body-md font-body-md transition-colors duration-200 truncate" data-thread="Literature Review: Calm Tech" type="button">
+              Literature Review: Calm Tech
+            </button>
+<button class="thread-item w-full text-left px-3 py-2.5 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high/20 text-body-md font-body-md transition-colors duration-200 truncate" data-thread="Board Update Draft" type="button">
+              Board Update Draft
+            </button>
+</nav>
+</div>
+</div>
+<div class="pt-4 mt-2 flex items-center justify-between px-2">
+<div class="flex items-center gap-2.5">
+<div class="w-7 h-7 rounded-full bg-secondary-container dark:bg-primary-container flex items-center justify-center text-label-md font-label-md text-on-secondary-fixed dark:text-on-primary">
+            E
+          </div>
+<span class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant">Elena Vance</span>
+</div>
+<span class="text-label-sm font-label-sm text-outline bg-surface-container dark:bg-inverse-surface px-2 py-0.5 rounded-xl">Pro</span>
+</div>
+</aside>
+<!-- Main Conversation / Writing Canvas -->
+<main class="flex-1 flex flex-col min-w-0 relative">
+<!-- Scrollable Conversation Area -->
+<div class="flex-1 overflow-y-auto px-4 md:px-10 pt-4 pb-8" id="conversation-scroll">
+<div class="max-w-3xl mx-auto space-y-10" id="conversation-container">
+<!-- Thread Header -->
+<div class="space-y-2 pt-2">
+<div class="flex items-center gap-2 text-label-md font-label-md text-outline dark:text-secondary-fixed-dim">
+<span>Editorial · Deep Focus</span>
+<span>·</span>
+<span>Updated 10m ago</span>
+</div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface dark:text-inverse-on-surface" id="active-thread-title">
+              Product Strategy Memo
+            </h1>
+</div>
+<!-- User Message 1 -->
+<div class="flex justify-end">
+<div class="max-w-xl bg-surface-container-low dark:bg-on-background/50 text-on-surface dark:text-inverse-on-surface rounded-full px-6 py-4 text-body-lg font-body-lg">
+              Help me distill our Q4 product strategy into three clear principles. We want to emphasize calm, intentional software over feature velocity.
+            </div>
+</div>
+<!-- Assistant Response 1 -->
+<article class="space-y-5 text-on-surface dark:text-inverse-on-surface">
+<p class="text-body-lg font-body-lg leading-relaxed">
+              Here is a concise framing for your Q4 strategy memo, structured around editorial restraint and user focus:
+            </p>
+<div class="space-y-4 pl-1">
+<div class="space-y-1">
+<h2 class="text-title-md font-title-md text-primary dark:text-inverse-primary">1. Subtraction before addition</h2>
+<p class="text-body-lg font-body-lg text-on-surface-variant dark:text-surface-variant">
+                  Every new capability must earn its place by removing friction elsewhere. Before shipping a new control, ask what existing complexity it replaces.
+                </p>
+</div>
+<div class="space-y-1">
+<h2 class="text-title-md font-title-md text-primary dark:text-inverse-primary">2. Asynchronous by default</h2>
+<p class="text-body-lg font-body-lg text-on-surface-variant dark:text-surface-variant">
+                  Design workflows that respect deep work. Notifications, badges, and real-time prompts should be reserved for moments that genuinely require immediate human judgment.
+                </p>
+</div>
+<div class="space-y-1">
+<h2 class="text-title-md font-title-md text-primary dark:text-inverse-primary">3. Legible, quiet craft</h2>
+<p class="text-body-lg font-body-lg text-on-surface-variant dark:text-surface-variant">
+                  Prioritize typographic clarity, predictable layouts, and fast local interactions over decorative chrome. The interface should feel like a well-lit study, not a cockpit.
+                </p>
+</div>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<button aria-label="Copy response" class="p-1.5 rounded-xl text-outline hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container dark:hover:bg-surface-container-high/20 transition-colors duration-200" type="button">
+<span class="material-symbols-outlined">content_copy</span>
+</button>
+<button aria-label="Regenerate response" class="p-1.5 rounded-xl text-outline hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container dark:hover:bg-surface-container-high/20 transition-colors duration-200" type="button">
+<span class="material-symbols-outlined">refresh</span>
+</button>
+</div>
+</article>
+<!-- User Message 2 -->
+<div class="flex justify-end">
+<div class="max-w-xl bg-surface-container-low dark:bg-on-background/50 text-on-surface dark:text-inverse-on-surface rounded-full px-6 py-4 text-body-lg font-body-lg">
+              That third point resonates. Can you draft a short opening paragraph for the memo that sets this tone for the engineering and design leads?
+            </div>
+</div>
+<!-- Assistant Response 2 -->
+<article class="space-y-4 text-on-surface dark:text-inverse-on-surface">
+<div class="bg-surface-container-lowest dark:bg-on-background/40 rounded-full p-6 space-y-3">
+<p class="text-body-lg font-body-lg text-on-surface dark:text-inverse-on-surface">
+                “This quarter, we are measuring our progress not by how much we add, but by how much clarity we protect. As our tools become more capable, our responsibility is to keep them quiet. Every decision in Q4—from architecture to typography—should leave our users with more space to think.”
+              </p>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Copy response" class="p-1.5 rounded-xl text-outline hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container dark:hover:bg-surface-container-high/20 transition-colors duration-200" type="button">
+<span class="material-symbols-outlined">content_copy</span>
+</button>
+</div>
+</article>
+</div>
+</div>
+<!-- Bottom Prompt / Input Composer -->
+<div class="shrink-0 px-4 md:px-10 pt-2">
+<div class="max-w-3xl mx-auto">
+<form class="bg-surface-container-lowest dark:bg-on-background/60 rounded-full p-3 transition-all duration-200 focus-within:ring-2 focus-within:ring-primary-container" id="composer-form">
+<textarea class="w-full bg-transparent border-0 focus:ring-0 resize-none text-body-lg font-body-lg text-on-surface dark:text-inverse-on-surface placeholder:text-outline px-3 py-1.5" id="composer-input" placeholder="Continue your thought..." rows="2"></textarea>
+<div class="flex items-center justify-between pt-2 px-1">
+<div class="flex items-center gap-2">
+<button aria-label="Attach file" class="p-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-container-high/20 transition-colors duration-200 flex items-center justify-center" type="button">
+<span class="material-symbols-outlined">attach_file</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low dark:bg-inverse-surface text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:bg-surface-container transition-colors duration-200" id="focus-mode-btn" type="button">
+<span>Editorial · Deep Focus</span>
+<span class="material-symbols-outlined" style="font-size: 16px;">expand_more</span>
+</button>
+</div>
+<button aria-label="Send message" class="bg-primary-container hover:bg-primary text-on-primary rounded-xl p-2.5 transition-colors duration-200 flex items-center justify-center" type="submit">
+<span class="material-symbols-outlined">arrow_upward</span>
+</button>
+</div>
+</form>
+</div>
+</div>
+</main>
+</div>
+<script>
+    // Theme toggle
+    const themeToggle = document.getElementById('theme-toggle');
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // Sidebar toggle
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebar = document.getElementById('workspace-sidebar');
+    sidebarToggle.addEventListener('click', () => {
+      sidebar.classList.toggle('hidden');
+    });
+
+    // Thread selection
+    const threadItems = document.querySelectorAll('.thread-item');
+    const activeTitle = document.getElementById('active-thread-title');
+    threadItems.forEach(item => {
+      item.addEventListener('click', () => {
+        threadItems.forEach(t => {
+          t.classList.remove('bg-surface-container-lowest', 'dark:bg-inverse-surface', 'text-on-surface', 'dark:text-inverse-on-surface', 'font-medium');
+          t.classList.add('text-on-surface-variant', 'dark:text-surface-variant');
+        });
+        item.classList.add('bg-surface-container-lowest', 'dark:bg-inverse-surface', 'text-on-surface', 'dark:text-inverse-on-surface', 'font-medium');
+        item.classList.remove('text-on-surface-variant', 'dark:text-surface-variant');
+        activeTitle.textContent = item.dataset.thread;
+      });
+    });
+
+    // Composer submit
+    const composerForm = document.getElementById('composer-form');
+    const composerInput = document.getElementById('composer-input');
+    const conversationContainer = document.getElementById('conversation-container');
+    const conversationScroll = document.getElementById('conversation-scroll');
+
+    composerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = composerInput.value.trim();
+      if (!text) return;
+
+      const userBubble = document.createElement('div');
+      userBubble.className = 'flex justify-end';
+      userBubble.innerHTML = `<div class="max-w-xl bg-surface-container-low dark:bg-on-background/50 text-on-surface dark:text-inverse-on-surface rounded-full px-6 py-4 text-body-lg font-body-lg"></div>`;
+      userBubble.querySelector('div').textContent = text;
+      conversationContainer.appendChild(userBubble);
+
+      composerInput.value = '';
+      conversationScroll.scrollTop = conversationScroll.scrollHeight;
+    });
+
+    composerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        composerForm.dispatchEvent(new Event('submit'));
+      }
+    });
+  </script>
+</body></html>
