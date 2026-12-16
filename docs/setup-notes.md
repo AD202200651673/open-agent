@@ -21,6 +21,13 @@
 - Skipped: none.
 - Deviations: none.
 
+## Phase 3: Agent, tools, chats, and streaming
+
+- Built the Cohere provider, LangChain agent factory, explicitly registered calculator/current-time tools, validated registry, test model, async token/tool stream helper, chat/message models and DAOs, owner-scoped routes, and SSE helper/controller.
+- Checks: `npm run typecheck`, `npm run lint`, `npm test` (21 tests passed), and `npm run build` all pass in `server/`.
+- Skipped: live Cohere registration/streaming check because no real `COHERE_API_KEY` is configured; it remains on the final checklist.
+- Deviations: none.
+
 ## What Ankur needs to do
 
 - [ ] Complete the live Cohere API check if a real `COHERE_API_KEY` is configured.

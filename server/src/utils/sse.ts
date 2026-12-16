@@ -1,0 +1,21 @@
+import type { Response } from 'express';
+import type { AgentReplyEvent } from '../agent/streamAgentReply.js';
+
+type SseEvent = AgentReplyEvent | { type: 'done'; messageId: string; text: string; toolsUsed: string[] } | {
+  type: 'error';
+  message: string;
+};
+
+/** Writes one named server-sent event and its JSON payload. */
+export function writeSseEvent(res: Response, event: SseEvent): void {
+  const { type, ...data } = event;
+  res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+/** Starts 15-second keepalive comments and returns a timer cleanup function. */
+export function startSsePing(res: Response): () => void {
+  const timer = setInterval(() => {
+    if (!res.destroyed && !res.writableEnded) res.write(': ping\n\n');
+  }, 15_000);
+  return () => clearInterval(timer);
+}

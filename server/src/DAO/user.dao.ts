@@ -16,7 +16,7 @@ export class UserDAO {
     return query.exec() as Promise<User | null>;
   }
 
-  /** Finds an account by its database identifier. */
+  /** Finds an account by its database identifier and optionally selects private hashes. */
   async findById(id: string, options: FindOptions = {}): Promise<User | null> {
     let query = UserModel.findById(id);
     if (options.includePassword) query = query.select('+passwordHash');
@@ -29,12 +29,12 @@ export class UserDAO {
     return (await UserModel.create(input)) as User;
   }
 
-  /** Updates the persisted hash for a rotated refresh token. */
+  /** Replaces the persisted refresh-token hash. */
   async updateRefreshToken(id: string, hash: string): Promise<void> {
     await UserModel.updateOne({ _id: id }, { $set: { refreshTokenHash: hash } }).exec();
   }
 
-  /** Invalidates the persisted refresh token for an account. */
+  /** Invalidates an account's persisted refresh token. */
   async clearRefreshToken(id: string): Promise<void> {
     await UserModel.updateOne({ _id: id }, { $set: { refreshTokenHash: null } }).exec();
   }
