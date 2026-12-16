@@ -1,12 +1,8 @@
 'use strict';
 
 const config = require('./config.cjs');
-const { marker, parseClosingIssues, parseMarkers } = require('./lib.cjs');
+const { decidePullClosed, labelNames, marker, parseClosingIssues, parseMarkers } = require('./lib.cjs');
 const { createApi } = require('./api.cjs');
-
-function labelNames(issue) {
-  return issue.labels.map((label) => typeof label === 'string' ? label : label.name);
-}
 
 async function updateLabels(api, issueNumber, currentLabels, add, remove) {
   const names = currentLabels.filter((name) => !remove.includes(name));
@@ -53,7 +49,10 @@ module.exports = async function run({ github, context }) {
     }
     if (linkedIssues.length !== 1) return;
     const linked = await api.issue(linkedIssues[0]);
-    if (labelNames(linked).includes(config.labels.inReview) && linked.assignees?.some((item) => item.login === author)) {
+    const decision = decidePullClosed({ pull, issue: linked, openPulls: await api.openPulls(), config });
+    if (decision.action === 'keep') {
+      await api.comment(linked.number, `PR #${pull.number} was closed without merging. ⏸ The timer stays paused because PR #${decision.pull.number} is still open for this issue.`);
+    } else if (decision.action === 'release') {
       await api.unassign(linked.number, author);
       await updateLabels(api, linked.number, labelNames(linked), [config.labels.available], [config.labels.claimed, config.labels.inReview]);
       await api.comment(linked.number, `PR #${pull.number} was closed without merging; the issue is available again.\n\n${marker('released', { login: author, time: new Date().toISOString(), reason: 'pr-closed' })}`);

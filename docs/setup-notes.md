@@ -62,7 +62,7 @@
 ## Phase 6: Claim bot
 
 - Added the claim-bot config, pure decision library and tests, GitHub API helper, and comment, pull-request, and hourly-sweep entry points. Added three least-privilege workflows and the CI test step.
-- Checks: `node --test .github/scripts/claim-bot/` passes (11 tests); workflow YAML parses.
+- Checks: `node --test ".github/scripts/claim-bot/*.test.cjs"` passes (11 tests); workflow YAML parses.
 - Added `docs/claim-bot-test-plan.md` for owner-run verification with a second GitHub account.
 - Skipped: live GitHub event tests; no workflows were triggered and no GitHub state was changed.
 
@@ -133,3 +133,37 @@
 - Converted both Dockerfiles to cached `deps` and `dev` stages and expanded both `.dockerignore` files. Production image stages and `compose.prod.yaml` remain for the new student issue `issues/wave-1/31-production-docker-setup.md`; deleted the two overlapping Docker issue drafts and merged their work into that issue.
 - Checks: merged development/base Compose config assertions pass; development services start using `MONGO_PORT=27018` because a host MongoDB already owns `127.0.0.1:27017`; `/api/health` responds; source edits trigger server restart and Vite update; the server's `/app/node_modules` is populated from its container volume. Server and client typecheck, lint, tests, and builds pass. Tracked-file scan confirms no `.env`, `dist/`, `build/`, or `node_modules/`.
 - Stopped services with `docker compose down` without `-v`, preserving the MongoDB data volume. No live production configuration was built.
+
+## Automation fixes
+
+- **CI test command:** replaced `node --test .github/scripts/claim-bot/` with `node --test ".github/scripts/claim-bot/*.test.cjs"` in `ci.yml`, the Phase 6 note above, and `copilot-setup-prompt.md`. Node 22 and 24 treat a folder argument as a module path and fail with "Cannot find module". The quotes let Node expand the pattern itself. `CONTRIBUTING.md` and `scripts/` didn't contain the command.
+- **`scripts/setup-repo.sh`:**
+  - Every check now runs before the first write. The script checks that `gh` is installed and signed in, the repository is detected, owned by `ankurdotio`, public and has a default branch, and that the signed-in user has `ADMIN`. It also reads the existing labels and the ruleset ID up front.
+  - It uses only `gh` and Bash 3.2 builtins, so there are no other tools to check.
+  - It prints the target repository, branch, user, label plan and ruleset plan, then asks for confirmation. `--yes` skips the question; without a terminal the script stops and asks for `--yes`.
+  - It finds the ruleset with `gh api --paginate --jq '.[] | select(.name == "main-protection") | .id'` instead of `--slurp`.
+  - `--dry-run` runs the same checks and prints each write (method, endpoint and JSON body) without sending it. Labels are now created and updated with `POST`/`PATCH repos/{repo}/labels` instead of `gh label create --force`, so each write can be printed. A dry run doesn't ask for confirmation.
+  - At the end it reads the ruleset back with `GET repos/{repo}/rulesets/{id}` and prints what it enforces. A dry run shows the current ruleset if one exists.
+- **Concurrency:** added `queue: max` to `claim-bot-comment` and `claim-bot-pull-request`. The per-issue and per-PR groups and `cancel-in-progress: false` stay.
+- **One active claim:**
+  - After `/claim` assigns, the bot re-fetches the issue and re-counts the student's open assigned issues that are claimed or in review. Assigned issues still labeled `status: available` also count, because another run may be finishing a claim on them.
+  - Over the limit, claims are ranked by their `assigned` event, and any claim outside the oldest `maxActiveClaims` is undone. Undoing unassigns the student, sets `status: available`, replies with the reason, and posts an `undone` marker, which sets no cooldown.
+  - **Deviation:** the request was to undo this claim whenever the student is over the limit. When two `/claim`s on different issues run at the same time, both runs see two claims, so each would undo its own claim and leave the student with none. Ranking by assignment time makes every run keep the same claim, so exactly one survives.
+  - **Multiple assignees:** the student whose `/claim` comment (or a maintainer's `/assign @student`) is oldest since the last release stays, and the others are unassigned with a comment. Both `/claim` and the sweep do this.
+  - **Sweep:** it releases a student's newest extra claims using the same ordering, and re-fetches each issue first. It doesn't count issues a maintainer assigned with `/assign`, because `/assign` deliberately skips the claim checks. `/assign` markers now record `by` so the sweep can tell them apart.
+- **PR closed without merging:** the issue is released only if the author has no other open PR that closes it. Otherwise it stays in review and the bot comments that the timer stays paused for that PR. A PR links the issue only when it uses a closing keyword and links exactly one issue, which is the rule the PR check and the sweep already use. Without that, the sweep would release an issue that the PR handler kept.
+- **Stale reviews:**
+  - Commit dates are no longer used, and the commits API call was removed. A PR has new commits when its head SHA differs from the `commit_id` of the "changes requested" review. A review without a `commit_id` never closes a PR.
+  - Right before closing, the sweep re-fetches the PR and skips it if the state, head SHA or linked issue changed.
+  - Because closing with `GITHUB_TOKEN` doesn't trigger `claim-bot-pull-request`, the sweep handles the linked issue in the same run. It releases the issue, or keeps it in review if another open PR links it.
+- **Pure decisions in `lib.cjs`:**
+  - New functions: `decideClaimLimit`, `getAssignedAt`, `decideAssignees`, `findLinkedPull`, `decidePullClosed` and `pullStillMatches`. `decideStaleReview` now compares SHAs.
+  - Tests cover the active-claim recount, the multiple-assignee tie-break, closing a PR while another open PR links the same issue, and head SHA vs `commit_id`, including an old-dated commit pushed after the review.
+- **Test plan:** added steps 10–13 to `docs/claim-bot-test-plan.md` and a note that the test repository must be public.
+- Checks:
+  - `node --test ".github/scripts/claim-bot/*.test.cjs"` passes 20 tests on Node 24.24.0 (`.nvmrc`) and on the local Node.
+  - A throwaway harness with a fake GitHub API ran the comment, pull-request and sweep handlers through each new path. The harness isn't committed.
+  - Workflow YAML parses.
+  - `bash -n` passes on Bash 3.2, and the script's helpers, JSON bodies and read-back filter were tested on their own.
+  - `shellcheck` and `actionlint` are not installed.
+- Skipped: `scripts/setup-repo.sh` (including `--dry-run`) and `scripts/create-issues.sh` were not run. Nothing was pushed or changed on GitHub. Run `scripts/setup-repo.sh --dry-run` first to review every write.

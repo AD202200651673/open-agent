@@ -24,8 +24,8 @@ function createApi(github, context) {
     async reviews(pull_number) {
       return paginate(github.rest.pulls.listReviews, { pull_number });
     },
-    async commits(pull_number) {
-      return paginate(github.rest.pulls.listCommits, { pull_number });
+    async events(issue_number) {
+      return paginate(github.rest.issues.listEvents, { issue_number });
     },
     async assignedOpenIssues(login) {
       return paginate(github.rest.issues.listForRepo, { state: 'open', assignee: login })

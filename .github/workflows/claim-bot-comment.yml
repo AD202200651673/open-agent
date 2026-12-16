@@ -12,6 +12,7 @@ permissions:
 concurrency:
   group: claim-issue-${{ github.event.issue.number }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   comment:

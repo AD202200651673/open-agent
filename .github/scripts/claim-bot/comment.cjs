@@ -2,21 +2,22 @@
 
 const config = require('./config.cjs');
 const {
+  decideAssignees,
   decideClaim,
+  decideClaimLimit,
   decideRelease,
+  formatAssigneeFix,
   formatIst,
+  getAssignedAt,
+  labelNames,
   marker,
   parseCommand,
   parseMarkers,
 } = require('./lib.cjs');
 const { createApi } = require('./api.cjs');
 
-function labelsOf(issue) {
-  return issue.labels.map((label) => typeof label === 'string' ? label : label.name);
-}
-
 async function setIssueLabels(api, issue, add, remove) {
-  const names = labelsOf(issue).filter((name) => !remove.includes(name));
+  const names = labelNames(issue).filter((name) => !remove.includes(name));
   for (const name of add) if (!names.includes(name)) names.push(name);
   await api.setLabels(issue.number, names);
 }
@@ -86,7 +87,7 @@ module.exports = async function run({ github, context, core }) {
     await api.assign(issue.number, target);
     await setIssueLabels(api, fullIssue, [config.labels.claimed], [config.labels.available, config.labels.inReview]);
     const deadline = timestamp + config.claimHours * 3600000;
-    await api.comment(issue.number, `Assigned to @${target} by a maintainer. Please fork, create branch \`issue-${issue.number}-<short-name>\`, and include \`Closes #${issue.number}\` in your PR.\n\nClaim deadline: ${formatIst(deadline, config.timeZone)}.\n${marker('claimed', { login: target, time: new Date(timestamp).toISOString() })}`);
+    await api.comment(issue.number, `Assigned to @${target} by a maintainer. Please fork, create branch \`issue-${issue.number}-<short-name>\`, and include \`Closes #${issue.number}\` in your PR.\n\nClaim deadline: ${formatIst(deadline, config.timeZone)}.\n${marker('claimed', { login: target, time: new Date(timestamp).toISOString(), by: requester })}`);
     return;
   }
 
@@ -94,12 +95,12 @@ module.exports = async function run({ github, context, core }) {
   const assignedIssues = await api.assignedOpenIssues(user);
   const activeClaims = assignedIssues.filter((candidate) =>
     candidate.number !== issue.number &&
-    labelsOf(candidate).some((name) => [config.labels.claimed, config.labels.inReview].includes(name)));
+    labelNames(candidate).some((name) => [config.labels.claimed, config.labels.inReview].includes(name)));
   const mergedPrCount = await api.mergedPullCount(user);
   const decision = decideClaim({
     issue: fullIssue,
     user,
-    labels: labelsOf(fullIssue),
+    labels: labelNames(fullIssue),
     activeClaims,
     markers,
     mergedPrCount,
@@ -113,5 +114,41 @@ module.exports = async function run({ github, context, core }) {
 
   await api.assign(issue.number, user);
   await setIssueLabels(api, fullIssue, [config.labels.claimed], [config.labels.available, config.labels.inReview]);
+
+  const assigned = await api.issue(issue.number);
+  if ((assigned.assignees?.length || 0) > 1) {
+    const { keep, remove } = decideAssignees({
+      assignees: assigned.assignees,
+      comments: await api.comments(issue.number),
+      maintainers: config.maintainers,
+    });
+    if (remove.length) {
+      for (const login of remove) await api.unassign(issue.number, login);
+      await api.comment(issue.number, formatAssigneeFix(keep, remove));
+    }
+    if (remove.includes(user)) return;
+  }
+
+  // Another /claim by this student may have run at the same time on a different issue.
+  // An assigned issue still labeled available is a claim in progress, so it counts too.
+  const claimLabels = [config.labels.available, config.labels.claimed, config.labels.inReview];
+  const held = (await api.assignedOpenIssues(user)).filter((candidate) =>
+    candidate.number === issue.number || labelNames(candidate).some((name) => claimLabels.includes(name)));
+  if (!held.some((candidate) => candidate.number === issue.number)) held.push(assigned);
+  if (held.length > config.maxActiveClaims) {
+    const claims = [];
+    for (const candidate of held) {
+      claims.push({ number: candidate.number, ...getAssignedAt(await api.events(candidate.number), user) });
+    }
+    const limit = decideClaimLimit({ claims, max: config.maxActiveClaims });
+    if (limit.release.includes(issue.number)) {
+      const kept = held.find((candidate) => candidate.number === limit.keep[0]);
+      await api.unassign(issue.number, user);
+      await setIssueLabels(api, assigned, [config.labels.available], [config.labels.claimed, config.labels.inReview]);
+      await api.comment(issue.number, `@${user}, you already have an active claim: [#${kept.number}](${kept.html_url}). You can hold ${config.maxActiveClaims} claimed or in-review issue${config.maxActiveClaims === 1 ? '' : 's'} at a time, so I undid this claim. There is no cooldown: you can claim this issue again after #${kept.number} is finished or released.\n\n${marker('undone', { login: user, time: new Date(timestamp).toISOString(), reason: 'active-claim' })}`);
+      return;
+    }
+  }
+
   await api.comment(issue.number, `Claimed by @${user} until ${formatIst(decision.deadline, config.timeZone)}. Fork the repository, create branch \`issue-${issue.number}-<short-name>\`, and include \`Closes #${issue.number}\` in your PR description.\n\n${marker('claimed', { login: user, time: new Date(timestamp).toISOString() })}`);
 };

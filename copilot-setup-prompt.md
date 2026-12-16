@@ -453,7 +453,7 @@ Three workflows, each using `actions/checkout@v6` with sparse checkout of `.gith
 - Never put comment bodies, PR titles or PR bodies into a `run:` shell step. Read them inside the script from the event payload.
 - No secrets; `GITHUB_TOKEN` is enough.
 
-Add a step named "Claim bot tests" to the `ci` job: `node --test .github/scripts/claim-bot/`.
+Add a step named "Claim bot tests" to the `ci` job: `node --test ".github/scripts/claim-bot/*.test.cjs"`.
 
 **Checks:** the bot tests pass; `docs/claim-bot-test-plan.md` gives me a manual test plan with a second GitHub account (claim, double claim, second student blocked, unclaim, cooldown, a PR without `Closes`, a PR on someone else's issue, the timer pausing, and expiry tested by temporarily setting claim hours to 0.05 and running the sweep manually). Commit.
 
@@ -521,6 +521,6 @@ Also write `scripts/create-issues.sh <folder>`: for each file, read the title an
 
 ## Finish
 
-1. Run every check one last time: typecheck, lint, test and build in `server/` and `client/`, plus `node --test .github/scripts/claim-bot/`.
+1. Run every check one last time: typecheck, lint, test and build in `server/` and `client/`, plus `node --test ".github/scripts/claim-bot/*.test.cjs"`.
 2. Complete `docs/setup-notes.md` with the final results and the **"What Ankur needs to do"** list: the Cohere curl check (if skipped), the browser check in both themes against the Stitch designs, `gh auth login`, reviewing and running `scripts/setup-repo.sh`, running the claim bot test plan with a second account, editing and creating the issues, and pushing.
 3. Give me a short summary: what you built, which checks pass, and anything you couldn't finish.
