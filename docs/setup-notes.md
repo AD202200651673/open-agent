@@ -59,11 +59,69 @@
 - Skipped: `actionlint` validation because `actionlint` is not installed.
 - Deviations: none.
 
+## Phase 6: Claim bot
+
+- Added the claim-bot config, pure decision library and tests, GitHub API helper, and comment, pull-request, and hourly-sweep entry points. Added three least-privilege workflows and the CI test step.
+- Checks: `node --test .github/scripts/claim-bot/` passes (11 tests); workflow YAML parses.
+- Added `docs/claim-bot-test-plan.md` for owner-run verification with a second GitHub account.
+- Skipped: live GitHub event tests; no workflows were triggered and no GitHub state was changed.
+
+## Phase 7: Contribution materials
+
+- Added the beginner-focused contribution guide, CODEOWNERS, PR template, feature/bug/tool proposal issue forms, concise Copilot project instructions, and tool-specific instructions.
+- Checks: issue-form YAML parses; the tool rules and contribution guide use the claim-bot labels, 48-hour claim window, 36-hour reminder, one active claim, level thresholds, and `/claim`, `/unclaim`, `/assign` commands.
+- Deviations: Discord contact URL remains the requested placeholder until Ankur supplies the project invite.
+
+## Phase 8: Repo setup script
+
+- Added executable `scripts/setup-repo.sh`. It checks `gh` and owner login, detects and verifies the public personal repository, idempotently creates/updates labels, configures repository and Actions settings, attempts the fork-approval policy with the documented manual fallback, and creates or updates the default-branch ruleset.
+- `gh api` calls in the script (not run):
+  - `PATCH repos/{owner}/{repo}` enables issues, squash-only merges, delete-branch-on-merge, and keeps auto-merge off.
+  - `PUT repos/{owner}/{repo}/actions/permissions/workflow` sets the default token to read-only and disallows PR approval.
+  - `PUT repos/{owner}/{repo}/actions/permissions/fork-pr-contributor-approval` attempts the first-time-new-to-GitHub policy; failure prints the manual settings path.
+  - Paginated `GET repos/{owner}/{repo}/rulesets` finds the named ruleset; `POST repos/{owner}/{repo}/rulesets` creates it or `PUT repos/{owner}/{repo}/rulesets/{id}` updates it with branch protection.
+- Checks: `bash -n scripts/setup-repo.sh` passes. `shellcheck` is not installed. Reviewed ruleset fields against [GitHub REST rules docs](https://docs.github.com/rest/repos/rules?apiVersion=2022-11-28) and Actions policy fields against [GitHub Actions permissions docs](https://docs.github.com/rest/actions/permissions?apiVersion=2022-11-28).
+- Skipped: the script was not run and no GitHub labels, repository settings, or rulesets were changed.
+
+## Phase 9: First-wave issue drafts
+
+- Added 30 Markdown issue drafts in `issues/wave-1/` and `scripts/create-issues.sh`. Draft structure checks pass and both repository scripts pass `bash -n`.
+- Shared-file collisions are called out in the relevant drafts. All 15 tool issues edit `server/src/tools/index.tools.ts`; feature overlaps include chat routes/controllers/DAOs/tests, `ChatPage.tsx`, `MessageList.tsx`, `server/src/app.ts`, `.env.example`, and `docker-compose.yml`.
+- Skipped: the issue-creation script was not run and no GitHub issues were created.
+
+## Premium Stitch refresh
+
+- Created Stitch project `open-agent Premium UI` (`12411646956436719869`) with the QuietChat light design system (`assets/27790726ebc04ce1b6dc71c4271be7e6`) and dark sign-in system (`assets/36847a6a90774871b9faa4ddc9b5921c`).
+- The light palette uses warm porcelain (`#faf9f5`), white (`#ffffff`), field fill (`#f7f6f2`), ink (`#1b1c1a`), muted text (`#74766f`), and forest green (`#2f5d50`). The dark palette uses charcoal (`#121413`), tonal surface (`#1e201f`), field (`#0d0f0e`), text (`#e2e3e0`), muted text (`#c0c8c4`), and mint accent (`#a0d1c0`). Both use Inter, 12px card radius, solid colors, generous spacing, and borderless surfaces.
+
+| Screen | Stitch screen ID | Screenshot resource | HTML resource | Local screenshot |
+| --- | --- | --- | --- | --- |
+| Sign in light | `dd1175c3aeda4d1b998e461eb1e1a193` | `4c15b9ed03d6401cb3afd354dbc5a3f8` | `a750f4af2b7e48c4918352aae9d46a29` | `docs/design/premium/login-light.png` |
+| Sign in dark | `03c7024d9c2841f08181ac8dee4eb61e` | `93eabf5069dc4373818b9ad07b26110f` | `0a224301316646a9869648dfbcbeb17c` | `docs/design/premium/login-dark.png` |
+| Create Account light with consent | `83c1ce457f3e46c9965f74ad8865f085` | `5e4279a9791d467fb8e3d32a0287b2e2` | `190688c0fc2143448d17ded31fb17915` | `docs/design/premium/register-light-desktop-consent.png` |
+| Create Account mobile | `781ee07c67ba471eae949d0eddae6963` | `585aac2344b34b30b91e1ae22e169e92` | `f853748ca7b94c33a9960a7a009365a7` | `docs/design/premium/register-light-mobile.png` |
+| Workspace light | `88b7e0f8c9cb4d249eec83f640093c4d` | `9ab4e8c077b04c19a34ea61c97f15d0a` | `45983893fa6c47eebc434242d9ed06a5` | `docs/design/premium/workspace-light.png` |
+| Workspace dark | `e91167860b294a9c8939f3541cf84acf` | `44a6b82c2ebb4759a1339e94990f9633` | `16fb40e602c84208931379addf6f15c1` | `docs/design/premium/workspace-dark.png` |
+| Settings modal exploration | `6b7aa9f5ff604c45804b9cdf6a481058` | `e0c9e70e470d4be8b04e74a8c1343105` | `8ac31519257b46f59a01d3b4623c11b2` | `docs/design/premium/settings-modal-light.png` |
+| Collapsed-sidebar workspace | `38d1be11cd914e9c9128903245ce3b82` | `5639712f01804033a086ab8d44186a16` | `8f08082c2de3403283e19970f87bb6e1` | `docs/design/premium/workspace-collapsed-light.png` |
+
+- Refined the React auth and chat surfaces to use the warm neutral/green tokens, generous spacing, and borderless tonal composition. The consent, settings, and collapsed-sidebar variants remain design explorations; they do not add unsupported app behavior.
+- Checks: client typecheck, lint, 9 tests, and production build pass. Five new Stitch screenshots are saved locally; the `workspace-light` HTML export is also saved. Other HTML exports remain available through their recorded Stitch resource IDs.
+
+## Google sign-in
+
+- Added `POST /api/auth/google`, Google ID-token verification against the configured Web client ID, and the Continue with Google button on sign-in and registration. The same endpoint creates a new account or signs in an existing one.
+- A Google identity is accepted only after signature/audience/issuer/expiry checks and a verified email. A matching existing email is linked to that Google subject without removing its password login; a conflicting Google link is rejected. Google-only accounts have no local password.
+- Configure the same public Web client ID as `GOOGLE_CLIENT_ID` in `server/.env` and `VITE_GOOGLE_CLIENT_ID` in `client/.env`; Docker Compose reads `VITE_GOOGLE_CLIENT_ID` from the shell or root `.env`. The examples and Google Cloud Console origin steps are in the READMEs.
+- Checks: server typecheck, lint, 28 tests, and build pass; client typecheck, lint, 9 tests, and build pass. Google token verification and account linking are tested with fakes; no live Google OAuth client ID is configured, so the real sign-in flow was not exercised.
+- Server dependency installation reports the same 5 audit advisories (1 high, 4 critical) as before; no audit remediation was attempted.
+
 ## What Ankur needs to do
 
-- [ ] Complete the live Cohere API check if a real `COHERE_API_KEY` is configured.
+- [ ] Complete the live Cohere curl check if a real `COHERE_API_KEY` is configured.
 - [ ] Open the app in a browser in both themes and compare it with the Stitch designs.
+- [ ] Create a Google OAuth 2.0 Web client and configure its ID in `server/.env` and `client/.env` (and the Compose environment when using Docker).
 - [ ] Run `gh auth login`, review and run `scripts/setup-repo.sh`.
 - [ ] Run the claim-bot test plan with a second GitHub account.
-- [ ] Review and create the drafted issues.
+- [ ] Edit and create the drafted issues.
 - [ ] Push the repository when ready.
