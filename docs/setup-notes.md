@@ -52,6 +52,13 @@
 - Skipped: end-to-end account/chat flow because the API and database were not running for the browser smoke check; no real Cohere key is configured.
 - Deviation: Stitch screenshots and screen metadata are saved. The Stitch HTML exports were returned inline by the integration but are not yet saved as local files; their resource IDs are recorded above for follow-up download.
 
+## Phase 5: CI
+
+- Added `.github/workflows/ci.yml` for pull requests and pushes to `main`, with read-only permissions, per-PR concurrency, a forbidden-file check, and named server/client install, typecheck, lint, test, and build steps.
+- Checks: both server and client `npm ci`, typecheck, lint, tests, and builds pass locally. Ruby's YAML parser accepted the workflow.
+- Skipped: `actionlint` validation because `actionlint` is not installed.
+- Deviations: none.
+
 ## What Ankur needs to do
 
 - [ ] Complete the live Cohere API check if a real `COHERE_API_KEY` is configured.
