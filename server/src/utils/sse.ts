@@ -1,10 +1,12 @@
 import type { Response } from 'express';
 import type { AgentReplyEvent } from '../agent/streamAgentReply.js';
 
-type SseEvent = AgentReplyEvent | { type: 'done'; messageId: string; text: string; toolsUsed: string[] } | {
-  type: 'error';
-  message: string;
-};
+type SseEvent =
+  | AgentReplyEvent
+  | { type: 'conversation'; conversationId: string; title: string }
+  | { type: 'done'; messageId: string; text: string; toolsUsed: string[] }
+  | { type: 'title'; conversationId: string; title: string }
+  | { type: 'error'; message: string };
 
 /** Writes one named server-sent event and its JSON payload. */
 export function writeSseEvent(res: Response, event: SseEvent): void {

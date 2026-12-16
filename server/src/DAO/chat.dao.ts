@@ -1,11 +1,10 @@
 import { ChatModel } from '../models/chat.model.js';
-import type { ChatRecord } from '../models/chat.model.js';
 
 /** Provides chat persistence scoped to its owner. */
 export class ChatDAO {
-  /** Creates a chat for its owner. */
-  async create(userId: string, title?: string) {
-    return (await ChatModel.create({ userId, ...(title ? { title } : {}) })) as ChatRecord & { id: string };
+  /** Creates an untitled chat for its owner. */
+  async create(userId: string) {
+    return ChatModel.create({ userId });
   }
 
   /** Lists a user's newest chats first, capped at fifty. */

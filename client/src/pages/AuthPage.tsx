@@ -1,25 +1,30 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
+import { useId, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client.ts';
+import googleLogo from '../assets/google-logo.svg';
 import { useAuth } from '../auth/AuthContext.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { IconButton } from '../components/IconButton.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
-import { useTheme } from '../theme/ThemeProvider.tsx';
 
 type Props = { mode: 'login' | 'register' };
 
 export function AuthPage({ mode }: Props) {
   const registerMode = mode === 'register';
-  const { login, register, googleLogin } = useAuth();
-  const { theme } = useTheme();
+  const { login, register } = useAuth();
   const navigate = useNavigate();
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const googleResult = searchParams.get('google');
+  const googleError = googleResult === 'unavailable' ? 'Google sign-in is not configured.'
+    : googleResult === 'conflict' ? 'This email is already linked to a different Google account.'
+      : googleResult === 'failed' ? 'Google sign-in did not complete. Please try again.' : '';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   function reportAuthError(reason: unknown) {
     if (reason instanceof ApiError && reason.errors.length > 0) {
@@ -31,6 +36,7 @@ export function AuthPage({ mode }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (googleError) setSearchParams({}, { replace: true });
     setError('');
     setFieldErrors({});
     setBusy(true);
@@ -53,102 +59,79 @@ export function AuthPage({ mode }: Props) {
     }
   }
 
-  async function submitGoogle(credential: string) {
-    setError('');
-    setFieldErrors({});
-    setBusy(true);
-    try {
-      await googleLogin(credential);
-      navigate('/chats', { replace: true });
-    } catch (reason) {
-      reportAuthError(reason);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
-    <main className="min-h-screen bg-background px-5 py-6 sm:px-8 sm:py-8">
-      <header className="mx-auto flex max-w-6xl items-center justify-between">
-        <Link to="/login" className="text-xl font-semibold tracking-tight">QuietChat</Link>
-        <ThemeToggle />
+    <div className="flex min-h-dvh flex-col bg-background">
+      <header className="px-6 md:px-12">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between py-6">
+          <Link to="/login" className="font-display text-2xl tracking-tight">QuietChat</Link>
+          <ThemeToggle />
+        </div>
       </header>
-      <div className="mx-auto grid min-h-[calc(100vh-7rem)] max-w-6xl items-center gap-10 py-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20">
-        <section className="hidden max-w-xl lg:block">
-          <p className="mb-6 text-sm font-medium tracking-wide text-accent">A calmer space to think</p>
-          <h2 className="text-5xl font-medium leading-tight tracking-tight">
-            {registerMode ? 'A thoughtful space, ready when you are.' : 'A quieter way to think things through.'}
-          </h2>
-          <p className="mt-6 max-w-lg text-lg leading-8 text-muted">
-            An AI workspace designed for focused writing, clear reasoning, and calm conversation.
+      <main className="flex flex-1 items-center justify-center px-6 pb-16 pt-4 md:px-12">
+        <section aria-labelledby="auth-title" className="w-full max-w-[440px] rounded-panel bg-surface px-7 py-10 sm:p-12">
+          <h1 id="auth-title" className="font-display text-[32px] leading-tight">
+            {registerMode ? 'Create your account' : 'Welcome back'}
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            {registerMode ? 'Start a thoughtful conversation.' : 'Sign in to continue your conversations.'}
           </p>
-        </section>
-        <section className="w-full max-w-lg justify-self-center rounded-card bg-surface p-7 sm:p-10">
-          <div className="mb-8">
-            <h1 className="text-3xl font-semibold">{registerMode ? 'Create your account' : 'Welcome back'}</h1>
-            <p className="mt-2 text-sm text-muted">
-              {registerMode ? 'Start a thoughtful conversation.' : 'Sign in to continue your conversations.'}
-            </p>
-          </div>
+          <a href="/api/auth/google"
+            className="mt-8 flex h-13 items-center justify-center gap-3 rounded-full bg-field font-medium transition-colors hover:bg-hover">
+            <img src={googleLogo} alt="" className="size-5" />
+            Continue with Google
+          </a>
+          <p className="my-6 text-center text-sm text-muted">or</p>
           <form onSubmit={submit} className="space-y-5">
             {registerMode && (
-              <label className="block text-sm font-medium">
-                Name
-                <input required minLength={1} maxLength={60} autoComplete="name" value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  className="mt-2 w-full rounded-lg border-0 bg-field px-4 py-3" />
-                {fieldErrors.name && <span className="mt-1 block text-sm text-danger">{fieldErrors.name}</span>}
-              </label>
+              <Field label="Name" error={fieldErrors.name} required minLength={1} maxLength={60} autoComplete="name"
+                placeholder="Your name" value={name} onChange={(event) => setName(event.target.value)} />
             )}
-            <label className="block text-sm font-medium">
-              Email
-              <input required type="email" autoComplete="email" value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className="mt-2 w-full rounded-lg border-0 bg-field px-4 py-3" />
-              {fieldErrors.email && <span className="mt-1 block text-sm text-danger">{fieldErrors.email}</span>}
-            </label>
-            <label className="block text-sm font-medium">
-              Password
-              <input required type="password" minLength={registerMode ? 8 : 1} maxLength={registerMode ? 72 : undefined}
-                autoComplete={registerMode ? 'new-password' : 'current-password'} value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                className="mt-2 w-full rounded-lg border-0 bg-field px-4 py-3" />
-              {fieldErrors.password && <span className="mt-1 block text-sm text-danger">{fieldErrors.password}</span>}
-            </label>
-            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-            <button disabled={busy} className="w-full rounded-lg bg-accent px-4 py-3 font-medium text-accent-text transition-colors hover:brightness-95 disabled:opacity-60">
+            <Field label="Email" error={fieldErrors.email} required type="email" autoComplete="email"
+              placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
+            <Field label="Password" error={fieldErrors.password} hint={registerMode ? 'At least 8 characters' : undefined}
+              required type={showPassword ? 'text' : 'password'} minLength={registerMode ? 8 : 1}
+              maxLength={registerMode ? 72 : undefined} autoComplete={registerMode ? 'new-password' : 'current-password'}
+              placeholder={registerMode ? 'Create a password' : 'Your password'} value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              trailing={
+                <IconButton label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword((shown) => !shown)}
+                  className="focus-visible:-outline-offset-2">
+                  <Icon name={showPassword ? 'eye-off' : 'eye'} />
+                </IconButton>
+              } />
+            {(error || googleError) && <p role="alert" className="text-sm text-danger">{error || googleError}</p>}
+            <button disabled={busy}
+              className="h-13 w-full rounded-full bg-accent font-medium text-accent-text transition-colors hover:bg-accent-hover disabled:opacity-60">
               {busy ? 'Please wait…' : registerMode ? 'Create account' : 'Sign in'}
             </button>
           </form>
-          {googleClientId && (
-            <div className="mt-6">
-              <p className="mb-4 text-center text-xs font-medium uppercase tracking-wide text-muted">Or continue with</p>
-              <div className="flex justify-center">
-                <GoogleOAuthProvider clientId={googleClientId}>
-                  <GoogleLogin
-                    onSuccess={({ credential }) => {
-                      if (credential) void submitGoogle(credential);
-                      else setError('Google did not return a sign-in credential. Please try again.');
-                    }}
-                    onError={() => setError('Google sign-in failed. Please try again.')}
-                    theme={theme === 'dark' ? 'filled_black' : 'outline'}
-                    text="continue_with"
-                    size="large"
-                    shape="rectangular"
-                    width={String(Math.max(220, Math.min(360, window.innerWidth - 96)))}
-                  />
-                </GoogleOAuthProvider>
-              </div>
-            </div>
-          )}
-          <p className="mt-6 text-center text-sm text-muted">
+          <p className="mt-8 text-center text-sm text-muted">
             {registerMode ? 'Already have an account? ' : 'New to QuietChat? '}
             <Link className="font-medium text-accent hover:underline" to={registerMode ? '/login' : '/register'}>
               {registerMode ? 'Sign in' : 'Create an account'}
             </Link>
           </p>
         </section>
+      </main>
+    </div>
+  );
+}
+
+type FieldProps = ComponentProps<'input'> & { label: string; error?: string; hint?: string; trailing?: ReactNode };
+
+function Field({ label, error, hint, trailing, ...input }: FieldProps) {
+  const id = useId();
+  const note = error || hint;
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-[13px] font-medium text-muted">{label}</label>
+      <div className="relative">
+        <input id={id} aria-invalid={error ? true : undefined} aria-describedby={note ? `${id}-note` : undefined}
+          className={`h-14 w-full rounded-card border-0 bg-field px-4 text-text placeholder:text-muted ${trailing ? 'pr-14' : ''}`}
+          {...input} />
+        {trailing && <div className="absolute inset-y-0 right-2 flex items-center">{trailing}</div>}
       </div>
-    </main>
+      {note && <p id={`${id}-note`} className={`mt-2 text-xs ${error ? 'text-danger' : 'text-muted'}`}>{note}</p>}
+    </div>
   );
 }

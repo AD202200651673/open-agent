@@ -8,8 +8,6 @@ import { userDAO } from '../DAO/user.dao.js';
 import type { UserDAO } from '../DAO/user.dao.js';
 import { AppError } from '../utils/AppError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
-import { googleCredentialVerifier } from '../utils/googleIdentity.js';
-import type { GoogleCredentialVerifier, VerifiedGoogleIdentity } from '../utils/googleIdentity.js';
 import {
   createAccessToken,
   createRefreshToken,
@@ -17,7 +15,7 @@ import {
   refreshCookieName,
   refreshCookieOptions,
 } from '../utils/tokens.js';
-import type { GoogleLoginInput, LoginInput, PublicUser, RegisterInput, User } from '../types/user.js';
+import type { LoginInput, PublicUser, RegisterInput, User, VerifiedGoogleIdentity } from '../types/user.js';
 
 function publicUser(user: { _id: { toString(): string }; name: string; email: string }): PublicUser {
   return { id: user._id.toString(), name: user.name, email: user.email };
@@ -29,17 +27,18 @@ function isDuplicateKeyError(error: unknown): boolean {
 
 /** Handles registration, login, token rotation, logout, and the current-user endpoint. */
 export class AuthController {
-  constructor(
-    private readonly users: UserDAO = userDAO,
-    private readonly googleVerifier: GoogleCredentialVerifier = googleCredentialVerifier,
-  ) {}
+  constructor(private readonly users: UserDAO = userDAO) {}
 
-  private async issueSession(res: Response, user: User, status: number, message: string): Promise<void> {
+  private async setRefreshCookie(res: Response, user: User): Promise<void> {
     const userId = user._id.toString();
-    const accessToken = createAccessToken(userId);
     const refreshToken = createRefreshToken(userId);
     await this.users.updateRefreshToken(userId, hashRefreshToken(refreshToken));
     res.cookie(refreshCookieName, refreshToken, refreshCookieOptions());
+  }
+
+  private async issueSession(res: Response, user: User, status: number, message: string): Promise<void> {
+    const accessToken = createAccessToken(user._id.toString());
+    await this.setRefreshCookie(res, user);
     sendSuccess(res, status, message, { user: publicUser(user), accessToken });
   }
 
@@ -56,44 +55,41 @@ export class AuthController {
     throw new AppError(409, 'GOOGLE_ACCOUNT_CONFLICT', 'This Google account could not be linked');
   }
 
-  private async findOrCreateGoogleUser(
-    identity: VerifiedGoogleIdentity,
-  ): Promise<{ user: User; created: boolean }> {
+  private async findOrCreateGoogleUser(identity: VerifiedGoogleIdentity): Promise<User> {
     const linked = await this.users.findByGoogleId(identity.googleId);
-    if (linked) return { user: linked, created: false };
+    if (linked) return linked;
 
     const existing = await this.users.findByEmail(identity.email, { includeGoogleId: true });
     if (existing) {
-      if (existing.googleId === identity.googleId) return { user: existing, created: false };
+      if (existing.googleId === identity.googleId) return existing;
       if (existing.googleId) {
         throw new AppError(409, 'GOOGLE_ACCOUNT_CONFLICT', 'This email is linked to a different Google account');
       }
-      return { user: await this.linkGoogleAccount(existing.email, identity), created: false };
+      return this.linkGoogleAccount(existing.email, identity);
     }
 
     const suggestedName = identity.name?.trim() || identity.email.split('@')[0] || 'Google user';
     try {
-      const user = await this.users.createWithGoogle({
+      return await this.users.createWithGoogle({
         name: suggestedName.slice(0, 60),
         email: identity.email,
         googleId: identity.googleId,
       });
-      return { user, created: true };
     } catch (error) {
       if (!isDuplicateKeyError(error)) throw error;
 
       const concurrentGoogleUser = await this.users.findByGoogleId(identity.googleId);
-      if (concurrentGoogleUser) return { user: concurrentGoogleUser, created: false };
+      if (concurrentGoogleUser) return concurrentGoogleUser;
 
       const concurrentEmailUser = await this.users.findByEmail(identity.email, { includeGoogleId: true });
       if (!concurrentEmailUser) throw error;
       if (concurrentEmailUser.googleId === identity.googleId) {
-        return { user: concurrentEmailUser, created: false };
+        return concurrentEmailUser;
       }
       if (concurrentEmailUser.googleId) {
         throw new AppError(409, 'GOOGLE_ACCOUNT_CONFLICT', 'This email is linked to a different Google account');
       }
-      return { user: await this.linkGoogleAccount(concurrentEmailUser.email, identity), created: false };
+      return this.linkGoogleAccount(concurrentEmailUser.email, identity);
     }
   }
 
@@ -119,12 +115,19 @@ export class AuthController {
     await this.issueSession(res, user, 200, 'Login successful');
   };
 
-  /** Creates or finds an account from a verified Google identity and issues a session. */
+  /** Signs in with the verified Google identity and returns the browser to the app. */
   googleLogin: RequestHandler = async (req, res) => {
-    const input = matchedData<GoogleLoginInput>(req);
-    const identity = await this.googleVerifier.verify(input.credential);
-    const { user, created } = await this.findOrCreateGoogleUser(identity);
-    await this.issueSession(res, user, created ? 201 : 200, created ? 'Account created' : 'Login successful');
+    const identity = req.user?.googleIdentity;
+    if (!identity) throw new AppError(401, 'INVALID_GOOGLE_CREDENTIAL', 'Google sign-in failed');
+    try {
+      const user = await this.findOrCreateGoogleUser(identity);
+      await this.setRefreshCookie(res, user);
+    } catch (error) {
+      if (!(error instanceof AppError) || error.code !== 'GOOGLE_ACCOUNT_CONFLICT') throw error;
+      res.redirect('/login?google=conflict');
+      return;
+    }
+    res.redirect('/chats');
   };
 
   /** Validates and rotates the persisted refresh token. */

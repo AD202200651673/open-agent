@@ -1,45 +1,19 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReactNode } from 'react';
 import { AuthPage } from './AuthPage.tsx';
 import { ThemeProvider } from '../theme/ThemeProvider.tsx';
 
-const { googleLogin } = vi.hoisted(() => ({ googleLogin: vi.fn() }));
-
 vi.mock('../auth/AuthContext.tsx', () => ({
-  useAuth: () => ({
-    user: null,
-    loading: false,
-    login: vi.fn(),
-    register: vi.fn(),
-    googleLogin,
-    logout: vi.fn(),
-  }),
+  useAuth: () => ({ login: vi.fn(), register: vi.fn() }),
 }));
 
-vi.mock('@react-oauth/google', async () => {
-  const React = await import('react');
-  return {
-    GoogleOAuthProvider: ({ children }: { children: ReactNode }) =>
-      React.createElement(React.Fragment, null, children),
-    GoogleLogin: ({ onSuccess }: { onSuccess: (response: { credential: string }) => void }) =>
-      React.createElement(
-        'button',
-        { type: 'button', onClick: () => onSuccess({ credential: 'google-id-token' }) },
-        'Continue with Google',
-      ),
-  };
-});
-
-function renderLogin() {
+function renderAuth(mode: 'login' | 'register', query = '') {
   return render(
-    <MemoryRouter initialEntries={['/login']}>
+    <MemoryRouter initialEntries={[`/${mode}${query}`]}>
       <ThemeProvider>
-        <Routes>
-          <Route path="/login" element={<AuthPage mode="login" />} />
-          <Route path="/chats" element={<p>Chat workspace</p>} />
-        </Routes>
+        <AuthPage mode={mode} />
       </ThemeProvider>
     </MemoryRouter>,
   );
@@ -47,30 +21,36 @@ function renderLogin() {
 
 describe('Google sign-in', () => {
   beforeEach(() => {
-    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client-id');
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    googleLogin.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
-    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
-    vi.clearAllMocks();
   });
 
-  it('sends the Google credential to auth and navigates to chats', async () => {
-    renderLogin();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }));
-
-    expect(await screen.findByText('Chat workspace')).toBeInTheDocument();
-    expect(googleLogin).toHaveBeenCalledWith('google-id-token');
+  it.each(['login', 'register'] as const)('starts the same server OAuth flow from %s', (mode) => {
+    renderAuth(mode);
+    expect(screen.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute('href', '/api/auth/google');
   });
 
-  it('does not render the Google button until a client ID is configured', () => {
-    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
-    renderLogin();
-
-    expect(screen.queryByRole('button', { name: 'Continue with Google' })).not.toBeInTheDocument();
+  it('explains an account conflict and leaves password sign-in available', () => {
+    renderAuth('login', '?google=conflict');
+    expect(screen.getByRole('alert')).toHaveTextContent('This email is already linked to a different Google account.');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   });
+});
+
+it('lets people reveal and hide their password', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  const user = userEvent.setup();
+  renderAuth('login');
+  const password = screen.getByLabelText('Password');
+  expect(password).toHaveAttribute('type', 'password');
+
+  await user.click(screen.getByRole('button', { name: 'Show password' }));
+  expect(password).toHaveAttribute('type', 'text');
+
+  await user.click(screen.getByRole('button', { name: 'Hide password' }));
+  expect(password).toHaveAttribute('type', 'password');
+  vi.unstubAllGlobals();
 });

@@ -20,4 +20,20 @@ describe('readSseStream', () => {
       { type: 'done', messageId: 'm1', text: 'Hello', toolsUsed: [] },
     ]);
   });
+
+  it('reads the event name from named server events', async () => {
+    const stream = new Response(
+      'event: tool\ndata: {"name":"calculator","status":"started"}\n\n'
+      + 'event: token\ndata: {"text":"4"}\n\n'
+      + 'event: done\ndata: {"messageId":"m1","text":"4","toolsUsed":["calculator"]}\n\n',
+    ).body!;
+
+    const events = [];
+    for await (const event of readSseStream(stream)) events.push(event);
+    expect(events).toEqual([
+      { type: 'tool', name: 'calculator', status: 'started' },
+      { type: 'token', text: '4' },
+      { type: 'done', messageId: 'm1', text: '4', toolsUsed: ['calculator'] },
+    ]);
+  });
 });

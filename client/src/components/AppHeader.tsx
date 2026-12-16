@@ -1,10 +1,16 @@
+import { Icon } from './Icon.tsx';
+import { IconButton } from './IconButton.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
 
-export function AppHeader({ onMenuClick }: { onMenuClick: () => void }) {
+type Props = { title: string; sidebarCollapsed: boolean; onMenuClick: () => void };
+
+export function AppHeader({ title, sidebarCollapsed, onMenuClick }: Props) {
   return (
-    <header className="flex items-center justify-between bg-background px-4 py-3 sm:px-6">
-      <button onClick={onMenuClick} aria-label="Open menu" className="rounded-card px-2 py-1 md:hidden">☰</button>
-      <span className="font-medium">Assistant</span>
+    <header className="flex h-18 shrink-0 items-center gap-2 px-4 sm:px-6 lg:px-10">
+      <IconButton label="Open sidebar" onClick={onMenuClick} className={sidebarCollapsed ? '' : 'md:hidden'}>
+        <Icon name="panel" />
+      </IconButton>
+      <p className="min-w-0 flex-1 truncate px-2 text-[15px] font-medium">{title}</p>
       <ThemeToggle />
     </header>
   );

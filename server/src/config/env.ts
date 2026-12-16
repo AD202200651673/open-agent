@@ -11,6 +11,9 @@ function readConfig() {
   const refreshSecret = process.env.JWT_REFRESH_SECRET;
   const cohereApiKey = process.env.COHERE_API_KEY;
   const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || undefined;
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || undefined;
+  const googleCallbackUrl = process.env.GOOGLE_CALLBACK_URL?.trim() ||
+    'http://localhost:5173/api/auth/google/callback';
 
   if (!['development', 'test', 'production'].includes(nodeEnv)) {
     missing.push('NODE_ENV must be development, test, or production');
@@ -29,6 +32,20 @@ function readConfig() {
     missing.push('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ');
   }
   if (nodeEnv !== 'test' && !cohereApiKey) missing.push('COHERE_API_KEY');
+  if (Boolean(googleClientId) !== Boolean(googleClientSecret)) {
+    missing.push('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together');
+  }
+  if (googleClientId && googleClientSecret) {
+    const url = URL.parse(googleCallbackUrl);
+    if (
+      !url || url.pathname !== '/api/auth/google/callback' || url.search || url.hash ||
+      url.username || url.password ||
+      (url.protocol !== 'https:' &&
+        !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))
+    ) {
+      missing.push('GOOGLE_CALLBACK_URL must be an HTTPS URL (or local HTTP) ending in /api/auth/google/callback');
+    }
+  }
 
   if (missing.length > 0) {
     throw new Error(`Invalid server configuration:\n- ${missing.join('\n- ')}`);
@@ -41,7 +58,9 @@ function readConfig() {
     jwtAccessSecret: accessSecret!,
     jwtRefreshSecret: refreshSecret!,
     cohereApiKey,
-    googleClientId,
+    googleOAuth: googleClientId && googleClientSecret
+      ? Object.freeze({ clientID: googleClientId, clientSecret: googleClientSecret, callbackURL: googleCallbackUrl })
+      : undefined,
   });
 }
 

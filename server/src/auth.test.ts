@@ -1,21 +1,81 @@
+import { EventEmitter } from 'node:events';
+import type { ClientRequest } from 'node:http';
+import https from 'node:https';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from './app.js';
-import { AuthController } from './controller/auth.controller.js';
-import { userDAO } from './DAO/user.dao.js';
 import { UserModel } from './models/user.model.js';
-import type { GoogleCredentialVerifier, VerifiedGoogleIdentity } from './utils/googleIdentity.js';
+
+vi.mock('./config/env.js', async (importOriginal) => {
+  const { config } = await importOriginal<typeof import('./config/env.js')>();
+  return {
+    config: {
+      ...config,
+      googleOAuth: Object.freeze({
+        clientID: 'test-client-id',
+        clientSecret: 'test-client-secret',
+        callbackURL: 'http://localhost:5173/api/auth/google/callback',
+      }),
+    },
+  };
+});
 
 const app = createApp();
 let mongo: MongoMemoryServer;
 
-function cookieFrom(response: { headers: Record<string, string | string[] | undefined> }): string {
+function cookieFrom(
+  response: { headers: Record<string, string | string[] | undefined> },
+  name = 'refresh_token',
+): string {
   const header = response.headers['set-cookie'];
-  const cookie = (Array.isArray(header) ? header[0] : header)?.split(';')[0];
-  if (!cookie) throw new Error('Expected the refresh cookie');
+  const cookie = (Array.isArray(header) ? header : [header]).find((value) => value?.startsWith(`${name}=`))?.split(';')[0];
+  if (!cookie) throw new Error(`Expected the ${name} cookie`);
   return cookie;
+}
+
+function mockGoogleProfile(profile: { sub: string; email: string; email_verified: boolean; name: string }) {
+  const exchange = vi.fn<(body: string) => void>();
+  const transport = vi.spyOn(https, 'request').mockImplementation((options) => {
+    if (typeof options !== 'object' || !('method' in options)) throw new Error('Unexpected Google request');
+    const body = options.method === 'POST'
+      ? { access_token: 'test-google-access-token', token_type: 'Bearer' }
+      : profile;
+    const outgoing = Object.assign(new EventEmitter(), {
+      write: exchange,
+      end() {
+        queueMicrotask(() => {
+          const incoming = Object.assign(new EventEmitter(), { statusCode: 200 });
+          outgoing.emit('response', incoming);
+          incoming.emit('data', JSON.stringify(body));
+          incoming.emit('end');
+        });
+      },
+    });
+    return outgoing as unknown as ClientRequest;
+  });
+  return { exchange, transport };
+}
+
+async function beginGoogleLogin(googleApp: typeof app) {
+  const start = await request(googleApp).get('/api/auth/google').expect(302);
+  const authorize = new URL(start.headers.location);
+  const state = authorize.searchParams.get('state');
+  const cookie = cookieFrom(start, 'google_oauth_state');
+  const callback = `/api/auth/google/callback?code=test-code&state=${state}`;
+  return { start, authorize, state, cookie, callback };
+}
+
+async function finishGoogleLogin(googleApp: typeof app) {
+  const { callback, cookie } = await beginGoogleLogin(googleApp);
+  return request(googleApp).get(callback).set('Cookie', cookie);
+}
+
+async function currentUserFromGoogle(googleApp: typeof app, cookie: string) {
+  const refresh = await request(googleApp).post('/api/auth/refresh').set('Cookie', cookie).expect(200);
+  return request(googleApp).get('/api/auth/me')
+    .set('Authorization', `Bearer ${refresh.body.data.accessToken}`).expect(200);
 }
 
 describe('authentication API', () => {
@@ -25,6 +85,7 @@ describe('authentication API', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     await UserModel.deleteMany({});
   });
 
@@ -90,29 +151,44 @@ describe('authentication API', () => {
     expect(unknownEmail.body.error.code).toBe('INVALID_CREDENTIALS');
   });
 
-  it('creates a Google account once and signs in again with the same verified identity', async () => {
-    const identity: VerifiedGoogleIdentity = {
-      googleId: 'google-subject-1',
+  it('binds the callback to the browser and exchanges the code only with matching state', async () => {
+    const googleApp = createApp();
+    const { exchange, transport } = mockGoogleProfile({
+      sub: 'google-subject-1',
       email: 'google.student@example.com',
+      email_verified: true,
       name: 'Google Student',
-    };
-    const verifier: GoogleCredentialVerifier = { verify: vi.fn().mockResolvedValue(identity) };
-    const googleApp = createApp({ authController: new AuthController(userDAO, verifier) });
-    const invalid = await request(googleApp).post('/api/auth/google').send({ credential: '' });
-    const first = await request(googleApp).post('/api/auth/google').send({ credential: 'signed-google-token' });
-    const second = await request(googleApp).post('/api/auth/google').send({ credential: 'signed-google-token' });
-    const stored = await UserModel.findOne({ email: identity.email }).select('+googleId');
+    });
+    const { start, authorize, state, callback, cookie } = await beginGoogleLogin(googleApp);
+    expect(authorize.origin).toBe('https://accounts.google.com');
+    expect(authorize.searchParams.get('client_id')).toBe('test-client-id');
+    expect(authorize.searchParams.get('redirect_uri')).toBe('http://localhost:5173/api/auth/google/callback');
+    expect(authorize.searchParams.has('client_secret')).toBe(false);
+    expect(state).toMatch(/^[a-f0-9]{64}$/);
+    expect(start.headers['set-cookie'][0]).toMatch(/HttpOnly; SameSite=Lax/);
+    await request(googleApp).get(callback).expect(302).expect('Location', '/login?google=failed');
+    await request(googleApp).get(callback)
+      .set('Cookie', `google_oauth_state=${'f'.repeat(64)}`)
+      .expect(302).expect('Location', '/login?google=failed');
+    expect(transport).not.toHaveBeenCalled();
 
-    expect(invalid.status).toBe(400);
-    expect(first.status).toBe(201);
-    expect(first.body.data.user).toMatchObject({ name: identity.name, email: identity.email });
-    expect(first.headers['set-cookie'][0]).toMatch(/HttpOnly/i);
-    expect(second.status).toBe(200);
-    expect(second.body.data.user.id).toBe(first.body.data.user.id);
-    expect(stored?.googleId).toBe(identity.googleId);
-    expect(await UserModel.countDocuments({ email: identity.email })).toBe(1);
-    expect(verifier.verify).toHaveBeenCalledTimes(2);
-    expect(verifier.verify).toHaveBeenCalledWith('signed-google-token');
+    const loggedIn = await request(googleApp).get(callback).set('Cookie', cookie)
+      .expect(302).expect('Location', '/chats');
+    expect(cookieFrom(loggedIn, 'google_oauth_state')).toBe('google_oauth_state=');
+    const sent = new URLSearchParams(exchange.mock.calls[0]?.[0]);
+    expect(sent.get('client_secret')).toBe('test-client-secret');
+    expect(sent.get('code')).toBe('test-code');
+    expect(transport).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      method: 'GET',
+      path: '/oauth2/v3/userinfo',
+      headers: expect.objectContaining({ Authorization: 'Bearer test-google-access-token' }),
+    }));
+    const profile = await currentUserFromGoogle(googleApp, cookieFrom(loggedIn));
+    expect(profile.body.data.user).toMatchObject({ name: 'Google Student', email: 'google.student@example.com' });
+    const repeated = await finishGoogleLogin(googleApp);
+    const repeatedProfile = await currentUserFromGoogle(googleApp, cookieFrom(repeated));
+    expect(repeatedProfile.body.data.user.id).toBe(profile.body.data.user.id);
+    expect(await UserModel.countDocuments({ email: 'google.student@example.com' })).toBe(1);
   });
 
   it('links a verified Google email to an existing account and keeps password login working', async () => {
@@ -122,53 +198,50 @@ describe('authentication API', () => {
       email: 'existing.student@example.com',
       password: 'valid-pass-123',
     });
-    const verifier: GoogleCredentialVerifier = {
-      verify: vi.fn().mockResolvedValue({
-        googleId: 'google-subject-existing',
-        email: 'existing.student@example.com',
-        name: 'Google Profile Name',
-      }),
-    };
-    const googleApp = createApp({ authController: new AuthController(userDAO, verifier) });
-    const googleLogin = await request(googleApp)
-      .post('/api/auth/google')
-      .send({ credential: 'signed-google-token' });
+    mockGoogleProfile({
+      sub: 'google-subject-existing',
+      email: 'existing.student@example.com',
+      email_verified: true,
+      name: 'Google Profile Name',
+    });
+    const googleLogin = await finishGoogleLogin(accountApp);
+    expect(googleLogin.headers.location).toBe('/chats');
+    const profile = await currentUserFromGoogle(accountApp, cookieFrom(googleLogin));
     const passwordLogin = await request(accountApp).post('/api/auth/login').send({
       email: 'existing.student@example.com',
       password: 'valid-pass-123',
     });
 
-    expect(googleLogin.status).toBe(200);
-    expect(googleLogin.body.data.user.id).toBe(registration.body.data.user.id);
-    expect(googleLogin.body.data.user.name).toBe('Existing Student');
+    expect(profile.body.data.user.id).toBe(registration.body.data.user.id);
+    expect(profile.body.data.user.name).toBe('Existing Student');
     expect(passwordLogin.status).toBe(200);
     expect(passwordLogin.body.data.user.id).toBe(registration.body.data.user.id);
   });
 
   it('does not link a matching email already attached to another Google account', async () => {
-    const firstVerifier: GoogleCredentialVerifier = {
-      verify: vi.fn().mockResolvedValue({
-        googleId: 'google-subject-owner',
-        email: 'linked@example.com',
-        name: 'Linked User',
-      }),
-    };
-    const firstApp = createApp({ authController: new AuthController(userDAO, firstVerifier) });
-    await request(firstApp).post('/api/auth/google').send({ credential: 'first-token' });
-
-    const secondVerifier: GoogleCredentialVerifier = {
-      verify: vi.fn().mockResolvedValue({
-        googleId: 'google-subject-other',
-        email: 'linked@example.com',
-        name: 'Other User',
-      }),
-    };
-    const secondApp = createApp({ authController: new AuthController(userDAO, secondVerifier) });
-    const conflict = await request(secondApp).post('/api/auth/google').send({ credential: 'second-token' });
-
-    expect(conflict.status).toBe(409);
-    expect(conflict.body.error.code).toBe('GOOGLE_ACCOUNT_CONFLICT');
+    const googleApp = createApp();
+    const { transport } = mockGoogleProfile({
+      sub: 'google-subject-owner', email: 'linked@example.com', email_verified: true, name: 'Linked User',
+    });
+    expect((await finishGoogleLogin(googleApp)).headers.location).toBe('/chats');
+    transport.mockRestore();
+    mockGoogleProfile({
+      sub: 'google-subject-other', email: 'linked@example.com', email_verified: true, name: 'Other User',
+    });
+    const conflict = await finishGoogleLogin(googleApp);
+    expect(conflict.headers.location).toBe('/login?google=conflict');
     expect(await UserModel.countDocuments({ email: 'linked@example.com' })).toBe(1);
+  });
+
+  it('does not create a session or account for an unverified Google email', async () => {
+    const googleApp = createApp();
+    mockGoogleProfile({
+      sub: 'unverified-subject', email: 'unverified@example.com', email_verified: false, name: 'Unverified User',
+    });
+    const response = await finishGoogleLogin(googleApp);
+    expect(response.headers.location).toBe('/login?google=failed');
+    expect(response.headers['set-cookie']).toHaveLength(1);
+    expect(await UserModel.countDocuments({ email: 'unverified@example.com' })).toBe(0);
   });
 
   it('authenticates /me, rotates refresh tokens, and rejects reuse', async () => {

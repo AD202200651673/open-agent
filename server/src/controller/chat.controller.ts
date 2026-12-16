@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { RequestHandler, Response } from 'express';
 import { matchedData } from 'express-validator';
 import { chatDAO } from '../DAO/chat.dao.js';
 import type { ChatDAO } from '../DAO/chat.dao.js';
@@ -6,68 +6,70 @@ import { messageDAO } from '../DAO/message.dao.js';
 import type { MessageDAO } from '../DAO/message.dao.js';
 import { streamAgentReply } from '../agent/streamAgentReply.js';
 import type { buildAgent } from '../agent/agent.js';
+import { fallbackTitle, generateTitle } from '../agent/titleAgent.js';
+import type { TitleAgent } from '../agent/titleAgent.js';
+import { DEFAULT_CHAT_TITLE } from '../models/chat.model.js';
 import { AppError } from '../utils/AppError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { startSsePing, writeSseEvent } from '../utils/sse.js';
 
 type Agent = ReturnType<typeof buildAgent>;
 type AgentGetter = () => Agent;
+type TitleAgentGetter = () => TitleAgent;
 
-/** Handles owner-scoped chats and their server-sent assistant replies. */
+const TITLE_TIMEOUT_MS = 10_000;
+
+function isOpen(res: Response): boolean {
+  return !res.destroyed && !res.writableEnded;
+}
+
+/** Handles owner-scoped conversations and their server-sent assistant replies. */
 export class ChatController {
   constructor(
     private readonly getAgent: AgentGetter,
+    private readonly getTitleAgent: TitleAgentGetter,
     private readonly chats: ChatDAO = chatDAO,
     private readonly messages: MessageDAO = messageDAO,
   ) {}
 
-  /** Creates a chat for the signed-in user. */
-  create: RequestHandler = async (req, res) => {
-    const { title } = matchedData<{ title?: string }>(req);
-    const chat = await this.chats.create(req.userId!, title);
-    sendSuccess(res, 201, 'Chat created', { chat });
-  };
-
-  /** Lists the signed-in user's recent chats. */
+  /** Lists the signed-in user's recent conversations. */
   list: RequestHandler = async (req, res) => {
-    const chats = await this.chats.listByUser(req.userId!);
-    sendSuccess(res, 200, 'Chats retrieved', { chats });
+    const conversations = await this.chats.listByUser(req.userId!);
+    sendSuccess(res, 200, 'Conversations retrieved', { conversations });
   };
 
-  /** Returns a chat only when it belongs to the signed-in user. */
+  /** Returns a conversation only when it belongs to the signed-in user. */
   get: RequestHandler = async (req, res) => {
-    const { chatId } = matchedData<{ chatId: string }>(req);
-    const chat = await this.chats.findByIdForUser(chatId, req.userId!);
-    if (!chat) throw new AppError(404, 'CHAT_NOT_FOUND', 'Chat not found');
-    sendSuccess(res, 200, 'Chat retrieved', { chat });
+    const { conversationId } = matchedData<{ conversationId: string }>(req);
+    const conversation = await this.findOwned(conversationId, req.userId!);
+    sendSuccess(res, 200, 'Conversation retrieved', { conversation });
   };
 
-  /** Lists chronological messages after checking chat ownership. */
+  /** Lists chronological messages after checking conversation ownership. */
   listMessages: RequestHandler = async (req, res) => {
-    const { chatId } = matchedData<{ chatId: string }>(req);
-    const chat = await this.chats.findByIdForUser(chatId, req.userId!);
-    if (!chat) throw new AppError(404, 'CHAT_NOT_FOUND', 'Chat not found');
-    const messages = await this.messages.listByChat(chatId);
+    const { conversationId } = matchedData<{ conversationId: string }>(req);
+    await this.findOwned(conversationId, req.userId!);
+    const messages = await this.messages.listByChat(conversationId);
     sendSuccess(res, 200, 'Messages retrieved', { messages });
   };
 
-  /** Saves a user message and streams the assistant response as SSE. */
+  /** Continues the given conversation, or starts one when no id is sent, and streams the reply as SSE. */
   sendMessage: RequestHandler = async (req, res) => {
-    const { chatId, content } = matchedData<{ chatId: string; content: string }>(req);
+    const { content, conversationId } = matchedData<{ content: string; conversationId?: string }>(req);
     const userId = req.userId!;
-    const chat = await this.chats.findByIdForUser(chatId, userId);
-    if (!chat) throw new AppError(404, 'CHAT_NOT_FOUND', 'Chat not found');
+    // Build the agent first so a configuration error never leaves an empty conversation behind.
+    const agent = this.getAgent();
+    const chat = conversationId ? await this.findOwned(conversationId, userId) : await this.chats.create(userId);
+    const chatId = chat._id.toString();
 
     await this.messages.create({ chatId, userId, role: 'user', content });
-    if (chat.title === 'New chat') {
-      await this.chats.updateTitle(chatId, content.slice(0, 40));
-    }
     const recentMessages = await this.messages.findRecentForChat(chatId, 20);
     const history = recentMessages.map((message) => ({
       role: message.role,
       content: message.content,
     }));
-    const agent = this.getAgent();
+    // The title agent runs alongside the reply, so the title is usually ready when the reply ends.
+    const titleTask = chat.title === DEFAULT_CHAT_TITLE ? this.nameConversation(chatId, content) : undefined;
 
     res.status(200).set({
       'Content-Type': 'text/event-stream',
@@ -82,6 +84,7 @@ export class ChatController {
     };
     res.on('close', onClose);
     const stopPing = startSsePing(res);
+    writeSseEvent(res, { type: 'conversation', conversationId: chatId, title: chat.title });
 
     try {
       for await (const event of streamAgentReply(agent, history, abortController.signal)) {
@@ -104,18 +107,45 @@ export class ChatController {
         }
         writeSseEvent(res, event);
       }
-      if (!res.destroyed && !res.writableEnded) res.end();
     } catch (error) {
-      if (abortController.signal.aborted || res.destroyed) return;
-      console.error(error);
-      writeSseEvent(res, {
-        type: 'error',
-        message: "The assistant couldn't reply. Please try again.",
-      });
-      res.end();
+      if (!abortController.signal.aborted && isOpen(res)) {
+        console.error(error);
+        writeSseEvent(res, {
+          type: 'error',
+          message: "The assistant couldn't reply. Please try again.",
+        });
+      }
     } finally {
+      const title = await titleTask;
+      if (title && isOpen(res)) writeSseEvent(res, { type: 'title', conversationId: chatId, title });
       stopPing();
       res.off('close', onClose);
+      if (isOpen(res)) res.end();
     }
   };
+
+  /** Finds the user's conversation; other users' conversations are reported as not found. */
+  private async findOwned(conversationId: string, userId: string) {
+    const chat = await this.chats.findByIdForUser(conversationId, userId);
+    if (!chat) throw new AppError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
+    return chat;
+  }
+
+  /** Saves a title from the title agent, or from the first message if the agent fails; never rejects. */
+  private async nameConversation(chatId: string, firstMessage: string): Promise<string | undefined> {
+    let title: string;
+    try {
+      title = await generateTitle(this.getTitleAgent(), firstMessage, AbortSignal.timeout(TITLE_TIMEOUT_MS));
+    } catch (error) {
+      console.error('Title generation failed; using the first message instead.', error);
+      title = fallbackTitle(firstMessage);
+    }
+    try {
+      await this.chats.updateTitle(chatId, title);
+      return title;
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
 }

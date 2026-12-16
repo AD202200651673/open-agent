@@ -1,15 +1,12 @@
 import { useTheme } from '../theme/ThemeProvider.tsx';
+import { Icon } from './Icon.tsx';
+import { IconButton } from './IconButton.tsx';
 
 export function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
   return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-      className="rounded-full px-3 py-2 text-sm text-muted transition-colors hover:bg-field hover:text-text"
-    >
-      {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-    </button>
+    <IconButton label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} onClick={toggleTheme}>
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+    </IconButton>
   );
 }

@@ -7,7 +7,7 @@ const success = <T>(data: T, status = 200) =>
     headers: { 'Content-Type': 'application/json' },
   });
 const failure = (status: number) =>
-  new Response(JSON.stringify({ success: false, message: 'Unauthorized', errors: [] }), {
+  new Response(JSON.stringify({ success: false, message: 'Unauthorized', error: { code: 'INVALID_TOKEN', details: [] } }), {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
@@ -36,10 +36,10 @@ describe('API client refresh handling', () => {
     let resolveRefresh!: (response: Response) => void;
     let chatCalls = 0;
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
-      if (String(input) === '/api/v1/auth/refresh') {
+      if (String(input) === '/api/auth/refresh') {
         return new Promise<Response>((resolve) => { resolveRefresh = resolve; });
       }
-      if (String(input) === '/api/v1/chats' && chatCalls++ < 2) return Promise.resolve(failure(401));
+      if (String(input) === '/api/chats' && chatCalls++ < 2) return Promise.resolve(failure(401));
       return Promise.resolve(success({ chats: [] }));
     });
     vi.stubGlobal('fetch', fetchMock);

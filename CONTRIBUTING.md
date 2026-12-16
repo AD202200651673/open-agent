@@ -35,7 +35,7 @@ QuietChat is a small AI chat app. Students add tools and features through GitHub
 
 ## Adding a tool
 
-A tool is a small, focused function the agent can call. Follow `.github/instructions/tools.instructions.md`. For example, a keyless word counter can be implemented in one file:
+A tool is a small, focused function the agent can call. Follow the "Adding a tool" rules in [`AGENTS.md`](AGENTS.md#adding-a-tool). For example, a keyless word counter can be implemented in one file:
 
 ```ts
 import { tool } from 'langchain';

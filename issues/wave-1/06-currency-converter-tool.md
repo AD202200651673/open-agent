@@ -23,7 +23,7 @@ Add a tool that converts an amount between supported currency codes using Frankf
 - [ ] Add exactly one alphabetized registry export and run the server checks.
 
 ## Files you'll probably touch
-
+ 
 - `server/src/tools/currencyConverter.ts`
 - `server/src/tools/currencyConverter.test.ts`
 - `server/src/tools/index.tools.ts`

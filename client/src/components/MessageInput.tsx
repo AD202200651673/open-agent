@@ -1,8 +1,15 @@
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent, Ref } from 'react';
+import { Icon } from './Icon.tsx';
 
-type Props = { value: string; busy: boolean; onChange: (value: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void };
+type Props = {
+  value: string;
+  busy: boolean;
+  inputRef?: Ref<HTMLTextAreaElement>;
+  onChange: (value: string) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+};
 
-export function MessageInput({ value, busy, onChange, onSubmit }: Props) {
+export function MessageInput({ value, busy, inputRef, onChange, onSubmit }: Props) {
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
@@ -10,11 +17,14 @@ export function MessageInput({ value, busy, onChange, onSubmit }: Props) {
     }
   }
   return (
-    <form onSubmit={onSubmit} className="mx-auto flex max-w-3xl items-end gap-3 rounded-card bg-surface p-3 sm:p-4">
-      <textarea aria-label="Message" value={value} onChange={(event) => onChange(event.target.value)} onKeyDown={handleKeyDown}
-        rows={2} placeholder="Message QuietChat…" className="max-h-40 min-h-12 flex-1 resize-y rounded-lg bg-field px-4 py-3 outline-none" />
-      <button disabled={busy || !value.trim()} className="rounded-lg bg-accent px-5 py-3 font-medium text-accent-text transition-colors hover:brightness-95 disabled:opacity-50">
-        {busy ? '…' : 'Send'}
+    <form onSubmit={onSubmit}
+      className="mx-auto flex max-w-3xl items-end gap-3 rounded-panel bg-surface py-2.5 pl-6 pr-2.5 -outline-offset-2 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-accent">
+      <textarea ref={inputRef} aria-label="Message" value={value} onChange={(event) => onChange(event.target.value)}
+        onKeyDown={handleKeyDown} rows={1} placeholder="Message QuietChat…"
+        className="field-sizing-content max-h-48 min-h-11 flex-1 resize-none border-0 bg-transparent py-2.5 leading-6 text-text outline-none placeholder:text-muted focus-visible:outline-none" />
+      <button type="submit" aria-label="Send message" disabled={busy || !value.trim()}
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-accent-text transition-colors hover:bg-accent-hover disabled:opacity-40">
+        <Icon name="arrow-up" />
       </button>
     </form>
   );

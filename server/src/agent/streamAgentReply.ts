@@ -7,7 +7,8 @@ export type AgentReplyEvent =
   | { type: 'tool'; name: string; status: 'started' | 'finished' }
   | { type: 'done'; text: string; toolsUsed: string[] };
 
-function extractText(content: unknown): string {
+/** Reads the plain text from string or multi-part message content. */
+export function extractText(content: unknown): string {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
   return content

@@ -1,0 +1,172 @@
+import { StrictMode } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ThemeProvider } from '../theme/ThemeProvider.tsx';
+import { ChatPage } from './ChatPage.tsx';
+
+vi.mock('../auth/AuthContext.tsx', () => ({
+  useAuth: () => ({ user: { name: 'Student' }, logout: vi.fn() }),
+}));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it('scrolls to loaded messages without treating the scroll promise as effect cleanup', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/conversation') return Response.json({ success: true, data: { conversations: [] } });
+    if (url === '/api/conversation/chat-1/messages') {
+      return Response.json({
+        success: true,
+        data: { messages: [{ id: 'message-1', role: 'assistant', content: 'Loaded message' }] },
+      });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  }));
+  const scrollIntoView = vi.fn().mockResolvedValue(undefined);
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+  Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView });
+
+  try {
+    const { unmount } = render(
+      <StrictMode>
+        <MemoryRouter initialEntries={['/chats/chat-1']}>
+          <ThemeProvider>
+            <Routes>
+              <Route path="/chats/:chatId" element={<ChatPage />} />
+            </Routes>
+          </ThemeProvider>
+        </MemoryRouter>
+      </StrictMode>,
+    );
+    expect(await screen.findByText('Loaded message')).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'smooth' });
+    unmount();
+  } finally {
+    if (original) Object.defineProperty(Element.prototype, 'scrollIntoView', original);
+    else Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  }
+});
+
+describe('chat workspace', () => {
+  const chats = [{ id: 'chat-1', title: 'Trip to Kyoto' }, { id: 'chat-2', title: 'Team time zones' }];
+
+  function renderChat(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <ThemeProvider>
+          <Routes>
+            <Route path="/chats" element={<ChatPage />} />
+            <Route path="/chats/:chatId" element={<ChatPage />} />
+          </Routes>
+        </ThemeProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/conversation') return Response.json({ success: true, data: { conversations: chats } });
+      if (url === '/api/conversation/chat-1/messages') {
+        return Response.json({
+          success: true,
+          data: { messages: [{ id: 'message-1', role: 'assistant', content: 'Kyoto is mild this weekend.' }] },
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    }));
+    Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+
+  it('filters the sidebar chats by title', async () => {
+    const user = userEvent.setup();
+    renderChat('/chats');
+    expect(await screen.findByRole('link', { name: 'Team time zones' })).toBeInTheDocument();
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search chats' }), 'kyoto');
+    expect(screen.getByRole('link', { name: 'Trip to Kyoto' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Team time zones' })).not.toBeInTheDocument();
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Search chats' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Search chats' }), 'recipes');
+    expect(screen.getByText('No matching chats')).toBeInTheDocument();
+  });
+
+  it('puts a suggestion into the composer without sending it', async () => {
+    const user = userEvent.setup();
+    renderChat('/chats');
+    await user.click(screen.getByRole('button', { name: 'What is 18% of 2,450?' }));
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('What is 18% of 2,450?');
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveFocus();
+    expect(fetch).not.toHaveBeenCalledWith('/api/conversation', expect.objectContaining({ method: 'POST' }));
+  });
+
+  function stubConversation(stream: string) {
+    const requests: string[] = [];
+    const sent: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      requests.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url === '/api/conversation' && init?.method === 'POST') {
+        sent.push(JSON.parse(String(init.body)));
+        return new Response(stream, { headers: { 'Content-Type': 'text/event-stream' } });
+      }
+      if (url === '/api/conversation') return Response.json({ success: true, data: { conversations: chats } });
+      if (url === '/api/conversation/chat-1/messages') {
+        return Response.json({
+          success: true,
+          data: { messages: [{ id: 'message-1', role: 'assistant', content: 'Kyoto is mild this weekend.' }] },
+        });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    }));
+    return { requests, sent };
+  }
+
+  it('starts a conversation with the first message and shows its AI-generated title', async () => {
+    const { requests, sent } = stubConversation(
+      'event: conversation\ndata: {"conversationId":"chat-new","title":"New chat"}\n\n'
+      + 'event: done\ndata: {"messageId":"reply-1","text":"Hello back","toolsUsed":[]}\n\n'
+      + 'event: title\ndata: {"conversationId":"chat-new","title":"Friendly Greeting"}\n\n',
+    );
+    const user = userEvent.setup();
+    renderChat('/chats');
+    await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Hello{Enter}');
+
+    expect(await screen.findByRole('link', { name: 'Friendly Greeting' })).toHaveAttribute('href', '/chats/chat-new');
+    expect(screen.getAllByRole('article').map((message) => message.textContent)).toEqual(['Hello', 'Hello back']);
+    expect(sent).toEqual([{ content: 'Hello' }]);
+    expect(requests).not.toContain('GET /api/conversation/chat-new/messages');
+  });
+
+  it('continues the open conversation by sending its id', async () => {
+    const { sent } = stubConversation(
+      'event: conversation\ndata: {"conversationId":"chat-1","title":"Trip to Kyoto"}\n\n'
+      + 'event: done\ndata: {"messageId":"reply-2","text":"Pack a light jacket.","toolsUsed":[]}\n\n',
+    );
+    const user = userEvent.setup();
+    renderChat('/chats/chat-1');
+    await screen.findByText('Kyoto is mild this weekend.');
+    await user.type(screen.getByRole('textbox', { name: 'Message' }), 'What should I pack?{Enter}');
+
+    expect(await screen.findByText('Pack a light jacket.')).toBeInTheDocument();
+    expect(sent).toEqual([{ content: 'What should I pack?', conversationId: 'chat-1' }]);
+    expect(screen.getAllByRole('link', { name: 'Trip to Kyoto' })).toHaveLength(1);
+  });
+
+  it('copies an assistant reply and confirms it', async () => {
+    const user = userEvent.setup();
+    renderChat('/chats/chat-1');
+    await screen.findByText('Kyoto is mild this weekend.');
+    await user.click(screen.getByRole('button', { name: 'Copy message' }));
+    await expect(navigator.clipboard.readText()).resolves.toBe('Kyoto is mild this weekend.');
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+  });
+});

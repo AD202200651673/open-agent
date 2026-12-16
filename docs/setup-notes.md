@@ -110,17 +110,17 @@
 
 ## Google sign-in
 
-- Added `POST /api/auth/google`, Google ID-token verification against the configured Web client ID, and the Continue with Google button on sign-in and registration. The same endpoint creates a new account or signs in an existing one.
-- A Google identity is accepted only after signature/audience/issuer/expiry checks and a verified email. A matching existing email is linked to that Google subject without removing its password login; a conflicting Google link is rejected. Google-only accounts have no local password.
-- Configure the same public Web client ID as `GOOGLE_CLIENT_ID` in `server/.env` and `VITE_GOOGLE_CLIENT_ID` in `client/.env`; Docker Compose reads `VITE_GOOGLE_CLIENT_ID` from the shell or root `.env`. The examples and Google Cloud Console origin steps are in the READMEs.
-- Checks: server typecheck, lint, 28 tests, and build pass; client typecheck, lint, 9 tests, and build pass. Google token verification and account linking are tested with fakes; no live Google OAuth client ID is configured, so the real sign-in flow was not exercised.
+- Both auth screens start Passport.js OAuth at `GET /api/auth/google`. The callback checks browser-bound state before Passport exchanges the code and retrieves the Google profile.
+- A verified Google email is required. A matching existing email is linked to that Google subject without removing its password login; a conflicting Google link is rejected. Google-only accounts have no local password.
+- Configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URL` in `server/.env`. See [Google sign-in setup](../README.md#google-sign-in-setup) for the Google Cloud Console redirect URI.
+- OAuth callback and account linking tests mock Google's network responses; the live Google flow still needs a configured Web client.
 - Server dependency installation reports the same 5 audit advisories (1 high, 4 critical) as before; no audit remediation was attempted.
 
 ## What Ankur needs to do
 
 - [ ] Complete the live Cohere curl check if a real `COHERE_API_KEY` is configured.
 - [ ] Open the app in a browser in both themes and compare it with the Stitch designs.
-- [ ] Create a Google OAuth 2.0 Web client and configure its ID in `server/.env` and `client/.env` (and the Compose environment when using Docker).
+- [ ] Create a Google OAuth 2.0 Web client, configure its credentials and callback in `server/.env`, and test the live sign-in flow.
 - [ ] Run `gh auth login`, review and run `scripts/setup-repo.sh`.
 - [ ] Run the claim-bot test plan with a second GitHub account.
 - [ ] Edit and create the drafted issues.
@@ -133,6 +133,13 @@
 - Converted both Dockerfiles to cached `deps` and `dev` stages and expanded both `.dockerignore` files. Production image stages and `compose.prod.yaml` remain for the new student issue `issues/wave-1/31-production-docker-setup.md`; deleted the two overlapping Docker issue drafts and merged their work into that issue.
 - Checks: merged development/base Compose config assertions pass; development services start using `MONGO_PORT=27018` because a host MongoDB already owns `127.0.0.1:27017`; `/api/health` responds; source edits trigger server restart and Vite update; the server's `/app/node_modules` is populated from its container volume. Server and client typecheck, lint, tests, and builds pass. Tracked-file scan confirms no `.env`, `dist/`, `build/`, or `node_modules/`.
 - Stopped services with `docker compose down` without `-v`, preserving the MongoDB data volume. No live production configuration was built.
+
+## Calm borderless redesign
+
+- Stitch project `5790166276381656528` ("QuietChat — Premium Borderless UI") with design system `assets/9749542839134741030`. Final screens: workspace light `2f2a483f288a4a55b11930417d4f7603`, workspace dark `69750c4086c545c491389bb54b14fdab`, centered sign-in `f5c997117a374c1c96b98482e87db93c`, centered register `5e779cfaaaef45668e38f1073bc748f1`, empty state `61d635566c714caba4665b87fd376ece`, mobile `380a4ad9c32548b4b12fbd21999ecba5`.
+- Rebuilt the client with solid tonal surfaces and no borders: centered auth card, collapsible sidebar with chat search, serif empty state with suggestions, accent user bubbles, bubble-free assistant replies with tool chips and copy. All colors, radii, and fonts are tokens in `client/src/styles/theme.css`; base styles sit in `@layer base`, and fields draw their focus ring inside their edge.
+- Fixed three chat bugs found while testing: the client read `_id` although the API returns `id` (messages went to `/chats/undefined/messages` and failed with "Please fix the highlighted fields"); `/chats/*` never provided `chatId`; and the SSE reader ignored the server's `event:` names, so replies only appeared after a reload.
+- Checks: client typecheck, lint, 17 tests, and production build pass; the send → tool → streamed reply → follow-up → reload flow was checked in the browser against the dev stack.
 
 ## Automation fixes
 

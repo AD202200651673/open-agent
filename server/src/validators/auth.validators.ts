@@ -1,4 +1,4 @@
-import { body } from 'express-validator';
+import { body, query } from 'express-validator';
 
 /** Validates and normalizes registration input. */
 export const registerValidators = [
@@ -13,7 +13,8 @@ export const loginValidators = [
   body('password').isString().notEmpty().withMessage('Password is required'),
 ];
 
-/** Validates the Google Identity Services ID token sent for authentication. */
-export const googleLoginValidators = [
-  body('credential').isString().isLength({ min: 1, max: 8192 }).withMessage('Google credential is invalid'),
+/** Validates the authorization code and state returned by Google. */
+export const googleCallbackValidators = [
+  query('code').isString().isLength({ min: 1 }),
+  query('state').isString().matches(/^[a-f0-9]{64}$/),
 ];

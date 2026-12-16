@@ -1,6 +1,6 @@
 export type ApiEnvelope<T> =
   | { success: true; message: string; data: T }
-  | { success: false; message: string; errors: { field?: string; message: string }[] };
+  | { success: false; message: string; error: { code: string; details: { field?: string; message: string }[] } };
 
 export class ApiError extends Error {
   readonly status: number;
@@ -32,7 +32,7 @@ export function setUnauthorizedHandler(handler: () => void): void {
 
 async function refreshAccessToken(): Promise<string | null> {
   if (!refreshRequest) {
-    refreshRequest = fetch('/api/v1/auth/refresh', { method: 'POST', credentials: 'include' })
+    refreshRequest = fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' })
       .then(async (response) => {
         if (!response.ok) return null;
         const result = await response.json() as ApiEnvelope<{ accessToken: string }>;
@@ -57,7 +57,7 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
-  const response = await fetch(`/api/v1${path}`, { ...init, headers, credentials: 'include' });
+  const response = await fetch(`/api${path}`, { ...init, headers, credentials: 'include' });
   if (response.status === 401 && retry && !path.startsWith('/auth/')) {
     let token: string | null;
     try {
@@ -73,7 +73,7 @@ export async function request<T>(path: string, init: RequestInit = {}, retry = t
   }
   const payload = await response.json() as ApiEnvelope<T>;
   if (!response.ok || !payload.success) {
-    if (!payload.success) throw new ApiError(payload.message, response.status, payload.errors);
+    if (!payload.success) throw new ApiError(payload.message, response.status, payload.error.details);
     throw new ApiError(response.statusText || 'Request failed', response.status);
   }
   return payload.data;
@@ -83,7 +83,7 @@ export async function requestStream(path: string, init: RequestInit): Promise<Re
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
-  const response = await fetch(`/api/v1${path}`, { ...init, headers, credentials: 'include' });
+  const response = await fetch(`/api${path}`, { ...init, headers, credentials: 'include' });
   let token: string | null = null;
   if (response.status === 401) {
     try {
@@ -96,14 +96,14 @@ export async function requestStream(path: string, init: RequestInit): Promise<Re
   }
   if (response.status === 401 && token) {
     headers.set('Authorization', `Bearer ${accessToken}`);
-    const retried = await fetch(`/api/v1${path}`, { ...init, headers, credentials: 'include' });
+    const retried = await fetch(`/api${path}`, { ...init, headers, credentials: 'include' });
     if (retried.status === 401) {
       accessToken = null;
       onUnauthorized();
     }
     if (!retried.ok) {
       const payload = await retried.json() as ApiEnvelope<unknown>;
-      if (!payload.success) throw new ApiError(payload.message, retried.status, payload.errors);
+      if (!payload.success) throw new ApiError(payload.message, retried.status, payload.error.details);
       throw new ApiError(retried.statusText || 'Request failed', retried.status);
     }
     return retried;
@@ -114,7 +114,7 @@ export async function requestStream(path: string, init: RequestInit): Promise<Re
   }
   if (!response.ok) {
     const payload = await response.json() as ApiEnvelope<unknown>;
-    if (!payload.success) throw new ApiError(payload.message, response.status, payload.errors);
+    if (!payload.success) throw new ApiError(payload.message, response.status, payload.error.details);
     throw new ApiError(response.statusText || 'Request failed', response.status);
   }
   return response;

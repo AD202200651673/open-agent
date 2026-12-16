@@ -459,7 +459,7 @@ Add a step named "Claim bot tests" to the `ci` job: `node --test ".github/script
 
 ---
 
-### Phase 7: Contribution files and Copilot instructions
+### Phase 7: Contribution files and agent instructions
 
 Everything must match the bot config exactly (labels, hours, commands). The readers are students, many contributing for the first time: simple English, short sentences, numbered steps, and one line of "why" for each rule.
 
@@ -467,8 +467,8 @@ Everything must match the bot config exactly (labels, hours, commands). The read
 - **`.github/CODEOWNERS`:** `* @ankurdotio`
 - **`.github/pull_request_template.md`:** `Closes #` (with a hint), what the PR does, how it was tested, screenshots for UI changes, and a checklist (claimed and assigned to me; only what the issue asks; typecheck/lint/test pass; no `.env`, keys, `dist/` or `node_modules/`; for a tool: one file, one test, one alphabetical line; I can explain every line).
 - **Issue forms** in `.github/ISSUE_TEMPLATE/`: `config.yml` (blank issues off, a Discord contact link with a placeholder URL), `feature.yml` (problem, what to build, acceptance criteria, files likely to change, out of scope; label `type: feature`), `bug.yml` (label `type: bug`), `tool-proposal.yml` (tool name, what it does and when to use it, the API and whether it needs a key, example input/output; labels `proposal`, `area: tools`; a note that an approved proposer gets first claim). New issues don't get `status: available`; I add it when an issue is ready.
-- **`.github/copilot-instructions.md`** (Copilot reads this on every request, including **Copilot code review** on PRs): a concise version of Part A, Part B and the tool rules, plus a "Reviewing pull requests" section telling the reviewer to check, in order: scope (only what the linked issue asks), a `Closes #N` link to an issue assigned to the author, no secrets, no build output, tool PRs following the tool rules, backend PRs following B2–B6 (including classes for DAOs and controllers), UI PRs following B12, and tests that make no real network or LLM calls. It should ask for short, specific, kind comments that explain *why*, because contributors are learning. Keep it well under 1,000 lines.
-- **`.github/instructions/tools.instructions.md`** with front matter `applyTo: "server/src/tools/**"`: the **tool rules**:
+- **`AGENTS.md`** at the repository root (GitHub Copilot, including **Copilot code review** on PRs, and other AI coding agents read this file): a concise version of Part A and Part B, an "Adding a tool" section with the tool rules below that applies to `server/src/tools/**`, plus a "Reviewing pull requests" section telling the reviewer to check, in order: scope (only what the linked issue asks), a `Closes #N` link to an issue assigned to the author, no secrets, no build output, tool PRs following the tool rules, backend PRs following B2–B6 (including classes for DAOs and controllers), UI PRs following B12, and tests that make no real network or LLM calls. It should ask for short, specific, kind comments that explain *why*, because contributors are learning. Keep it well under 1,000 lines.
+- The **tool rules** for the `AGENTS.md` "Adding a tool" section:
   1. One file in `server/src/tools/`, camelCase name, default-exporting `tool()` from `langchain`.
   2. One line in `index.tools.ts`, alphabetical, export name = file name.
   3. `name` is snake_case, unique, max 64 characters.

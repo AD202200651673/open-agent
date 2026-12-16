@@ -1,8 +1,5 @@
 # Loaded automatically by `docker compose up`. Development only.
 services:
-  mongo:
-    ports:
-      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
 
   server:
     build:
