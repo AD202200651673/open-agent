@@ -177,34 +177,19 @@
 
 ## Wave 2
 
-- **Issue drafts:** 23 drafts in `issues/wave-2/`, in the wave-1 format: front matter, then Why, What to build, Acceptance criteria, Files you'll probably touch, Out of scope and Hints.
-  - 18 `good first issue`: 12 new keyless tools (01–12), 3 small UI issues (13–15) and 3 test-only issues (16–18). 5 `level: medium` (19–23), 2 of them tools. No new `level: hard`.
-  - Every draft has `wave: 2` and starts with the bold "Read the acceptance criteria before you claim…" line.
-  - No two wave-2 issues list the same file, except `server/src/tools/index.tools.ts`, which every tool issue lists with a merge-conflict note. Issues 19 and 20 also edit `ChatPage.tsx`, `MessageList.tsx` or `app.ts`, which wave-1 issues edit too, so they name the one line to change and say to rebase.
-  - None of the 14 tools exists yet or is in wave 1.
+- **Issue drafts:** 23 independent drafts in `issues/wave-2/` use the wave-1 format, `wave: 2` label and bold acceptance-criteria warning.
+  - 18 `good first issue`: 10 keyless API tools, 2 offline tools, 3 small UI issues and 3 test-only issues. 5 `level: medium`, including 2 more keyless API tools. No new `level: hard`.
+  - Compared all 14 tools with the registry and wave 1. The only shared edit across wave 2 is an alphabetized export in `server/src/tools/index.tools.ts`.
 - **Two-step release:**
-  - `scripts/create-issues.sh [--hold] <folder>`: `--hold` creates the issues without `status: available`. Any `wave: N` label in the drafts is created if it's missing (compared case-insensitively). Every draft is checked for a title and labels before the first write. A `status: available` label written in a draft is ignored, so `--hold` always holds.
-  - New `scripts/open-wave.sh <N>`: adds `status: available` to every open, unassigned `wave: N` issue and prints each one. Running it twice lists the issues as already available and changes nothing.
-  - Release order: `scripts/create-issues.sh --hold issues/wave-2`, announce the time on Discord, then `scripts/open-wave.sh 2`.
+  1. `scripts/create-issues.sh --hold issues/wave-2` creates missing wave labels and omits `status: available`. Without `--hold`, issues are available immediately.
+  2. Announce the opening time on Discord. At that time, `scripts/open-wave.sh 2` pages through all open `wave: 2` issues and adds `status: available` to every unassigned one, even if a claimed or in-review label remains. It prints each eligible issue, including those already available, without editing them again. Assigned issues and pull requests are excluded.
 - **Claim bot:**
-  - `config.cjs`: `maxMergedForLevel` (`good first issue`: 0), `requireClaimNote: false` and `minClaimNoteLength: 30`.
-  - `lib.cjs`: new `decideClaimGate` checks closed, already claimed, missing `status: available` and, when `requireClaimNote` is on, the note. It needs only the re-fetched issue and the comment. `decideClaim` runs the gate first, then active claim, cooldown, the level minimum and the new maximum. New helpers: `getClaimNote`, `getMaxMerged`, `needsMergedCount` and `suggestLevel`.
-  - `comment.cjs`: re-fetches the issue once at the start. On `/claim`, a closed, claimed or held issue (or a missing note) gets one reply and the run stops before any other lookup. Merged PRs are counted only when the issue's level label has a minimum above 0 or a maximum, so an issue with no level label never triggers the merged-PR search. Level refusals now suggest the hardest level the student can claim.
-  - Replies: "Claiming for this issue hasn't opened yet. Check Discord for the time." and "Good first issues are for students who haven't had a PR merged yet. You have N merged, so try a `level: medium` issue.", word for word. The note reply shows an example `/claim` comment.
-  - `lib.test.cjs`: 6 new tests for the held issue, the good-first maximum, the note (off by default, 29 vs 30 characters, collapsed whitespace), check order, and the API calls for each early stop, using a fake `github` that records calls.
-- **Docs:** `CONTRIBUTING.md` explains waves, the good-first rule and claim notes, and lists every refusal reply. `docs/claim-bot-test-plan.md` has new steps 14–16 (claiming before a wave opens, a student with a merged PR on a good first issue, `requireClaimNote` off and on), and step 2 no longer expects a deadline.
-- Checks:
-  - `node --test ".github/scripts/claim-bot/*.test.cjs"` passes 27 tests (was 21) on Node 26.11.1. Node 24 (`.nvmrc`) isn't installed locally; CI runs the same command on Node 24.
-  - `bash -n` passes for both scripts on Bash 3.2.57. The `open-wave.sh` jq filter was tested offline with sample JSON.
-  - A script checked every draft's front matter, label set, bold first line, section order and file lists, and found no overlap besides `index.tools.ts`.
-  - Every API named in Hints was fetched with plain GET requests from India. The worked examples (EMI ₹21,247.04 for ₹10,00,000 at 10% over 60 months; 201 days from 2026-01-26 to 2026-08-15) were recomputed in Node.
-- Skipped: no script was run (`create-issues.sh`, `open-wave.sh`, `setup-repo.sh`). Nothing was pushed, and no issue, label or comment was created on GitHub. The server and client suites weren't run because no app code changed.
-- Deviations:
-  - The "already claimed" reply no longer shows the holder's deadline. Showing it needs the comments lookup, which 3d says to skip on a claimed issue.
-  - `open-wave.sh` skips an unassigned issue that still has `status: claimed` or `status: in review` and prints it as skipped, instead of making it claimable. That state means a claim is half-finished or was left by hand.
-  - API swaps: `api.postalpincode.in` has an expired TLS certificate, so the PIN code issue uses Zippopotam.us. REST Countries now needs authentication, so that slot became a TVMaze TV show tool.
-  - Issue 16 accepts `e.g.` or `for example` in schema descriptions, because open wave-1 PR #35 uses "for example".
-  - rdap.org rate-limits bursts (HTTP 429), so issue 23 requires a clear "try again later" error.
-- For Ankur:
-  - Turn on claim notes by setting `requireClaimNote: true` in `.github/scripts/claim-bot/config.cjs` on `main`.
-  - Wave-1 issue #18 "Search chats by title" is still open with `status: available`, but the search box and its test already exist (`ChatSidebar.tsx`, `ChatPage.test.tsx`). Close it before students claim it.
+  - `maxMergedForLevel` reserves `good first issue` for students with zero merged PRs in this repository. The bot only counts merges if the level sets a positive minimum or a maximum.
+  - Claim notes are off by default. Set `requireClaimNote: true` in `.github/scripts/claim-bot/config.cjs` on the default branch to require at least 30 characters after `/claim` in the same comment. A missing or short note gets an example.
+  - After one fresh issue lookup, closed, claimed or held issues get one reply and no other lookups. The already-claimed reply no longer needs a comment-history lookup for the deadline.
+  - `CONTRIBUTING.md` lists the rules and replies. Steps 14–16 in `docs/claim-bot-test-plan.md` cover held issues, opening a wave twice, merged-PR eligibility and both claim-note settings.
+- **Checks:**
+  - `node --test ".github/scripts/claim-bot/*.test.cjs"` passed all 28 tests on Node 26.11.1. Fake GitHub calls verify early exits, conditional merge counts and the example note.
+  - Checked all 23 drafts' headers, warnings, section order and file lists. Keyless sample requests succeeded for all 12 network tools. Two quoted arXiv queries timed out, so draft 22 uses a single unquoted keyword.
+  - `bash -n` passed for both release scripts. An offline `jq` check matched held, previously available and both stale-label cases, excluding an assigned issue and a pull request.
+- **Not run:** No setup or release script was executed. No push or GitHub changes. No application package changed.

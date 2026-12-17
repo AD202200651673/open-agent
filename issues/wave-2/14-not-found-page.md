@@ -39,5 +39,5 @@ Add a `NotFoundPage` with a heading and a link back to chats, and show it for un
 ## Hints
 
 - `App.tsx` currently ends with `<Route path="*" element={<Navigate to="/chats" replace />} />`. Add an explicit `path="/"` redirect and point `*` at the new page.
-- `App` uses `BrowserRouter`, so tests can call `window.history.pushState({}, '', '/nope')` before rendering `<App />`. The chat route uses `useAuth`, so mock `./auth/AuthContext.tsx` with `vi.mock` as `AuthPage.test.tsx` does, and wrap the render in `ThemeProvider` if your page uses the theme.
+- `App` uses `BrowserRouter`, so tests can call `window.history.pushState({}, '', '/nope')` before rendering `<App />`. For the `/` redirect, mock `../auth/AuthContext.tsx` as in `AuthPage.test.tsx` and return `{ loading: true }` from `useAuth`. Check that the path becomes `/chats` without loading chat data.
 - Copy the button-like link styles from an existing page instead of inventing new ones.

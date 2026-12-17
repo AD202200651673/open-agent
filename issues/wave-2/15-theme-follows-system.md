@@ -23,7 +23,7 @@ Save the theme only when the user presses the theme toggle. Until then, follow t
 - [ ] With nothing saved, the theme follows `prefers-color-scheme` and updates when the system setting changes, without a reload.
 - [ ] Once the user toggles the theme, the saved choice wins and system changes are ignored.
 - [ ] The `matchMedia` change listener is removed when the provider unmounts or the user picks a theme.
-- [ ] The existing behaviour of the `dark` class on `<html>` is unchanged.
+- [ ] The `data-theme` attribute on `<html>` still reflects the active theme (`light` or `dark`).
 - [ ] `client/src/theme/ThemeProvider.test.tsx` covers: nothing saved on first render, following a system change, ignoring system changes after a toggle, and removing the listener on unmount.
 - [ ] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass in `client/`.
 

@@ -1,6 +1,6 @@
 'use strict';
 
-const config = require('./config.cjs');
+const defaultConfig = require('./config.cjs');
 const {
   decideAssignees,
   decideClaim,
@@ -53,7 +53,7 @@ function failureMessage(decision, config) {
   return `This issue needs ${pullRequests(decision.required)}; you have ${decision.actual}.${suggestion ? ` Try an issue labelled \`${suggestion}\`.` : ''}`;
 }
 
-module.exports = async function run({ github, context, core }) {
+module.exports = async function run({ github, context, config = defaultConfig }) {
   const issue = context.payload.issue;
   const comment = context.payload.comment;
   if (!issue || issue.pull_request || comment.user?.type === 'Bot' || comment.user?.login === 'github-actions[bot]') return;

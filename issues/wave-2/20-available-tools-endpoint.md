@@ -24,9 +24,9 @@ Add an authenticated `GET /api/tools` endpoint that returns the registered tools
 - [ ] With a token it returns 200 and `sendSuccess(res, 200, 'Tools retrieved', { tools })`, where `tools` is `[{ name, description }]` sorted by name and has no schemas or functions.
 - [ ] The server follows the project flow: `server/src/routes/tool.routes.ts` uses `requireAuth`, and a `ToolController` class in `server/src/controller/tool.controller.ts` receives the tool list in its constructor and has an arrow-function `list` handler. The route takes no input, so it has no validator, and nothing reads the database, so it has no DAO.
 - [ ] `server/src/tool.test.ts` uses supertest and covers 401 without a token and the sorted list with a token, without a database.
-- [ ] `client/src/api/tools.ts` fetches the list with the shared `request` helper. `client/src/components/AvailableTools.tsx` renders a `<details>` element with the summary `Available tools`, listing each tool's name and description. It renders nothing while loading or if the request fails.
+- [ ] `client/src/api/tools.ts` fetches the list with the shared `request` helper. `client/src/components/AvailableTools.tsx` renders a `<details>` element with the summary `Available tools`. On first expansion, load the names and descriptions. If the request fails, show `Unable to load tools.` inside the list without blocking chat.
 - [ ] The empty chat screen in `MessageList.tsx` shows `AvailableTools` under the suggestions. Styling uses only theme tokens, and the list works with the keyboard.
-- [ ] `client/src/components/AvailableTools.test.tsx` covers a successful list and a failed request.
+- [ ] `client/src/components/AvailableTools.test.tsx` mocks the request and covers no fetch before expansion, a successful list and a failed request.
 - [ ] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass in `server/` and `client/`.
 
 ## Files you'll probably touch

@@ -20,7 +20,7 @@ Add two tests to the existing tool registry test: one checks that `index.tools.t
 ## Acceptance criteria
 
 - [ ] A test reads `server/src/tools/index.tools.ts`, collects the `default as name` export names in file order, and fails with a message naming the first out-of-order export when they aren't sorted alphabetically.
-- [ ] A test checks every registered tool, and fails with the tool and field name when a schema field's description is missing or contains neither `e.g.` nor `for example` (case-insensitive). Both wordings are accepted because wave-1 tools use either.
+- [ ] A test checks every registered tool and fails with the tool and field name when a schema field's description is missing or lacks an example. Accept `e.g.`, `for example` and the `Example:` wording in `CONTRIBUTING.md` (case-insensitive).
 - [ ] Both tests pass on the current tools, and each fails when you temporarily break the rule (describe how you checked this in the PR).
 - [ ] A tool with no schema fields passes.
 - [ ] Only `server/src/agent/toolRegistry.test.ts` changes; no tool, registry or production file is edited.
@@ -40,5 +40,5 @@ Add two tests to the existing tool registry test: one checks that `index.tools.t
 - Read the file with `readFile(new URL('../tools/index.tools.ts', import.meta.url), 'utf8')` from `node:fs/promises`, then match `/default as (\w+)/g`.
 - Compare with a sorted copy: `[...names].sort((a, b) => a.localeCompare(b))`.
 - The file already has a test that reads `index.tools.ts` with `readFile`; reuse that approach.
-- The server uses zod 4: `z.toJSONSchema(tool.schema)` returns JSON Schema whose `properties` include each field's `description`. `/e\.g\.|for example/i` matches both wordings.
+- The server uses Zod 4. Narrow the schema to `z.ZodObject` before reading its `shape`. Check each field's `description` for an example marker followed by non-blank text.
 - If other wave issues add tools before yours merges, they must keep passing. Rebase and re-run the tests before asking for review.

@@ -22,7 +22,7 @@ Add `server/src/utils/sse.test.ts` with unit tests for `writeSseEvent` and `star
 - [ ] A test checks that `writeSseEvent` writes exactly `event: <type>\ndata: <JSON>\n\n`, where the JSON is the event without its `type` field.
 - [ ] Tests check that `startSsePing` writes `: ping\n\n` every 15 seconds, writes nothing when the response is destroyed or has ended, and stops writing after the returned cleanup function is called.
 - [ ] The tests use `vi.useFakeTimers()` and restore real timers afterwards; nothing waits on real time.
-- [ ] The fake response is typed without `any`, e.g. cast with `as unknown as Response`.
+- [ ] The fake response is typed without `any`.
 - [ ] Only `server/src/utils/sse.test.ts` is added; `sse.ts` is not changed.
 - [ ] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass in `server/`.
 

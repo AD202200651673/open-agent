@@ -27,8 +27,8 @@ QuietChat is a small AI chat app. Students add tools and features through GitHub
 - `good first issue` is only for students with no merged PRs in this repository. After your first PR is merged, move on to `level: medium`, so newer students get a turn.
 - `level: medium` needs 1 merged PR.
 - `level: hard` needs 2 merged PRs.
-- `/claim` requests an available issue. The bot first checks that the issue is open, unclaimed and has `status: available`, then checks your active claims, cooldown and merged PRs.
-- When the maintainer turns on claim notes, write what you will build after `/claim` in the same comment, in at least 30 characters. For example: `/claim I'll add the tool file, register it in index.tools.ts, and test success and an error with a mocked fetch.` Editing a comment doesn't trigger the bot, so post a new comment if the bot asks for a note.
+- `/claim` requests an available issue. The bot first checks that the issue is open, unclaimed and has `status: available`, then checks your active claims and cooldown. It counts your merged PRs only if the issue's level requires it.
+- Claim notes are off by default. When enabled, describe what you'll build after `/claim` in the same comment. Write at least 30 characters, not counting the command or extra whitespace. For example: `/claim I'll add the tool file, register it in index.tools.ts, and test success and an error with a mocked fetch.` Editing a comment doesn't trigger the bot, so post a new comment if the bot asks for a note.
 - `/unclaim` releases your own issue. A maintainer can release any claim.
 - `/assign @login` is for maintainers and is used for approved proposals.
 - The bot reminder at 36 hours means your 48-hour claim is nearing expiry. If no PR is opened by the deadline, the issue becomes available again.
@@ -40,6 +40,7 @@ When a claim is refused, the bot replies with one of these messages:
 | --- | --- |
 | The issue is closed | This issue is closed, so it can't be claimed. |
 | The issue is already claimed | This issue is already claimed by @login. If it's released, it gets `status: available` again. |
+| A claimed or in-review label is present but there's no assignee | This issue is already claimed. |
 | The wave hasn't opened | Claiming for this issue hasn't opened yet. Check Discord for the time. |
 | Claim notes are on and the note is missing or shorter than 30 characters | Please say what you will build, in at least 30 characters after `/claim` in the same comment. Post a new comment like this: (followed by the example above) |
 | You already hold an issue | You already have an active claim: #N. Please finish or release it first. |
