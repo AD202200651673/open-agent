@@ -100,6 +100,74 @@ describe('chat workspace', () => {
     expect(screen.getByText('No matching chats')).toBeInTheDocument();
   });
 
+  it('renames a chat and updates its sidebar title without reloading', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/conversation/chat-1' && init?.method === 'PATCH') {
+        expect(JSON.parse(String(init.body))).toEqual({ title: 'Spring in Kyoto' });
+        return Response.json({
+          success: true,
+          data: { conversation: { id: 'chat-1', title: 'Spring in Kyoto' } },
+        });
+      }
+      if (url === '/api/conversation') return Response.json({ success: true, data: { conversations: chats } });
+      if (url === '/api/conversation/chat-1/messages') {
+        return Response.json({ success: true, data: { messages: [] } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    renderChat('/chats');
+    await screen.findByRole('link', { name: 'Trip to Kyoto' });
+
+    await user.click(screen.getByRole('button', { name: 'Rename Trip to Kyoto' }));
+    const titleInput = screen.getByRole('textbox', { name: 'Chat title' });
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Spring in Kyoto');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('link', { name: 'Spring in Kyoto' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/conversation/chat-1',
+      expect.objectContaining({ method: 'PATCH' }),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('validates a blank title and displays rename request errors accessibly', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/conversation/chat-1' && init?.method === 'PATCH') {
+        return Response.json({
+          success: false,
+          message: 'Unable to rename this chat',
+          error: { code: 'RENAME_FAILED', details: [] },
+        }, { status: 500 });
+      }
+      if (url === '/api/conversation') return Response.json({ success: true, data: { conversations: chats } });
+      if (url === '/api/conversation/chat-1/messages') {
+        return Response.json({ success: true, data: { messages: [] } });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    renderChat('/chats');
+    await screen.findByRole('link', { name: 'Trip to Kyoto' });
+
+    await user.click(screen.getByRole('button', { name: 'Rename Trip to Kyoto' }));
+    const titleInput = screen.getByRole('textbox', { name: 'Chat title' });
+    await user.clear(titleInput);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Title must be 1–80 characters.');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await user.type(titleInput, 'New title');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to rename this chat');
+    expect(screen.getByRole('textbox', { name: 'Chat title' })).toHaveValue('New title');
+  });
+
   it('puts a suggestion into the composer without sending it', async () => {
     const user = userEvent.setup();
     renderChat('/chats');
